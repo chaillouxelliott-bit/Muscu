@@ -989,7 +989,7 @@ function viewSeance() {
     ${existing?.done ? `<button class="ghost" id="share-cur">📤 Partager</button>` : `<button class="primary" id="save">✓ Terminer la séance</button>`}
     ${existing ? `<button class="danger" id="del">Supprimer</button>` : ""}
   </div>
-  <p class="hint" id="autostate">${existing?.done ? "Tes corrections s'enregistrent toutes seules." : "Touche ✓ après chaque série : ta perf est notée, le repos démarre. Tout cocher termine la séance."}</p>
+  <p class="hint" id="autostate">${existing?.done ? "Tes corrections s'enregistrent toutes seules." : "Touche ✓ après chaque série pour noter ta perf. Tout cocher termine la séance."}</p>
   <section class="card hist" id="hist">${histHtml()}</section>`;
 }
 function histHtml() {
@@ -1980,7 +1980,6 @@ document.addEventListener("click", async (e) => {
     const all = list.every(x => Array.from({ length: x.sets }, (_, j) => $(`[data-done="${x.id}|${j}"]`)?.classList.contains("on")).every(Boolean));
     const already = sessions.find(s => s.day === dd.id && s.date === curDate)?.done;
     if (all && !already) { await finishSession(null); return; }
-    if (curDate === today()) startTimer(optimalRest(ex), ex.name);   // pas de minuteur quand tu rattrapes une ancienne séance
     return;
   }
   if (ds.tools) { toolsOpen = toolsOpen === ds.tools ? null : ds.tools; render(); return; }
