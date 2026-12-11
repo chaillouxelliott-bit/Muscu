@@ -346,6 +346,14 @@ body.kb .nav { display: none; }
 .bk-acts { display: flex; gap: 8px; flex-wrap: wrap; } .bk-acts .primary { flex: 1 1 auto; }
 @media (max-width: 359px) { header.top h1 { font-size: 26px; } header.top { flex-wrap: nowrap; } }   /* clavier ouvert : la barre du bas laisse la place */
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+/* ===== nouveautés ===== */
+#news { z-index: 60; }
+.news h3 { font-size: 22px; }
+.news-list { display: grid; gap: 12px; }
+.news-list > div { display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
+.news-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; font-size: 17px; color: var(--accent-2); font-weight: 700; }
+.news-list p { font-size: 14px; line-height: 1.4; }
+.news-list p span { color: var(--muted); }
 /* ===== accueil ===== */
 .home-head { display: flex; flex-direction: column; gap: 2px; }
 .home-title { font-size: 34px; line-height: 1; }
@@ -438,6 +446,7 @@ details.more-in { border-radius: 14px; }
 <div class="sheet" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="st-title"></div>
 <div class="sheet" id="bilan" hidden role="dialog" aria-modal="true" aria-labelledby="bl-title"></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pk-title"></div>
+<div class="sheet" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="nw-title"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -1424,6 +1433,7 @@ function renderSettings() {
   const openD = new Set($$("#settings details[open]").map(x => x.id));
   $("#settings").innerHTML = `<div class="sheet-in">
     <div class="sheet-head"><h2 id="st-title">Réglages</h2><button class="ghost" id="st-close">Fermer</button></div>
+    <button class="ghost" id="open-news" style="text-align:left">📣 Quoi de neuf ? <span class="hint">· dernières mises à jour</span></button>
     ${profilHtml()}
     <details class="more-in" id="sd-rm"><summary>Calculer mon 1RM</summary><div>
       <div class="grid2">
@@ -2469,7 +2479,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.1";
+const APP_VERSION = "2026-12-12.2";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2485,10 +2495,42 @@ async function checkUpdate() {
   } catch (e) {} finally { updChecking = false; }
 }
 
+
+/* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
+/* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
+const CHANGELOG = [
+  { v: "2026-12-12.2", titre: "Accueil, séances décalées et machines Basic-Fit", items: [
+    ["🏠", "Nouvel écran d'accueil", "Ta prochaine séance en grand, ta semaine, tes chiffres clés et ta courbe de progression. Le bouton « Démarrer la séance » t'emmène directement à la séance."],
+    ["↔", "Décaler une séance", "Sous la carte de l'accueil : Demain, Après-demain ou Autre jour. Ton programme ne change pas, et tu peux annuler le décalage."],
+    ["🟠", "Machines Basic-Fit", "30 exercices en plus (chest press convergent, tirage divergent, écartés poulie haute…). Filtre « Machines Basic-Fit » quand tu choisis un exercice."],
+    ["✨", "Interface affinée", "Cartes plus lisibles, cases de poids et de reps plus grandes, série validée en vert, barre du bas plus claire."],
+    ["📣", "Les nouveautés", "Cette fenêtre s'affichera après chaque mise à jour. Tu la retrouves aussi dans ⚙️ Réglages."] ] }
+];
+function newsHtml(list) {
+  return `<div class="sheet-in">
+    <div class="sheet-head"><h2 id="nw-title">Quoi de neuf ?</h2><button class="ghost" id="news-close">Fermer</button></div>
+    ${list.map(e => `<section class="card news"><p class="label">Version du ${fmtDate(e.v.slice(0, 10))}/${e.v.slice(0, 4)}</p><h3>${esc(e.titre)}</h3>
+      <div class="news-list">${e.items.map(([ic, t, d]) => `<div><span class="news-ic" aria-hidden="true">${ic}</span><p><b>${esc(t)}</b><br><span>${esc(d)}</span></p></div>`).join("")}</div></section>`).join("")}
+    <button class="primary" id="news-ok">C'est parti</button>
+  </div>`;
+}
+function openNews(list) { if (!list.length) return; const el = $("#news"); el.innerHTML = newsHtml(list); el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0; }
+function closeNews() { const el = $("#news"); el.hidden = true; el.innerHTML = ""; document.body.style.overflow = ""; try { localStorage.setItem("carnet-version-vue", APP_VERSION); } catch (e) {} }
+function showNewsIfUpdated() {
+  let seen = ""; try { seen = localStorage.getItem("carnet-version-vue") || ""; } catch (e) {}
+  if (seen === APP_VERSION) return;
+  const i = CHANGELOG.findIndex(e => e.v === seen);
+  openNews(i > 0 ? CHANGELOG.slice(0, i) : CHANGELOG.slice(0, 1));   // tout ce que tu n'as pas encore vu (au moins la dernière)
+}
+document.addEventListener("click", (e) => { const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "news-close" || t.id === "news-ok") closeNews();
+  if (t.id === "open-news") { closeSettings(); openNews(CHANGELOG.slice(0, 3)); } });
+
 /* ================= démarrage ================= */
 render();
 store.init();
 checkUpdate();
+showNewsIfUpdated();
 </script>
 
 </body></html>
