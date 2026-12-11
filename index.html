@@ -231,6 +231,7 @@ td .s.top { font-weight: 600; }
 .pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .pick b { font-weight: 600; font-size: 15px; }
 .pick small { color: var(--muted); font-size: 12px; }
+.pick small .bf { color: var(--accent-2); font-weight: 600; }
 .pick em { font-style: normal; font-size: 13px; color: var(--up); }
 .pick.cur { opacity: .5; }
 .picklist { display: grid; gap: 6px; }
@@ -345,6 +346,47 @@ body.kb .nav { display: none; }
 .bk-acts { display: flex; gap: 8px; flex-wrap: wrap; } .bk-acts .primary { flex: 1 1 auto; }
 @media (max-width: 359px) { header.top h1 { font-size: 26px; } header.top { flex-wrap: nowrap; } }   /* clavier ouvert : la barre du bas laisse la place */
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+/* ===== v3 : finitions visuelles (mêmes couleurs, mêmes onglets) ===== */
+:root { --muted: #b3b3bd; --r: 16px; }
+body { background: radial-gradient(120% 60% at 50% -10%, rgba(255,59,71,.10), transparent 60%) fixed, var(--bg); }
+.card { border-radius: var(--r); border-color: rgba(255,255,255,.07); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 40%), var(--surface); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.25); padding: 16px; }
+.tile, .bilan-big div { border-radius: var(--r); border-color: rgba(255,255,255,.07); background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 60%), var(--surface); }
+.tabs { border-radius: 14px; padding: 6px; }
+.tab { border-radius: 10px; }
+/* séance : cartes d'exercice plus lisibles */
+.ex-name { font-size: 17px; }
+.exbtn .ex-name { border-bottom: 0; text-decoration: underline dashed rgba(255,255,255,.35); text-underline-offset: 4px; }
+.target { font-size: 20px; }
+.sets { gap: 8px; }
+.sets input { background: var(--sunk); border: 1px solid transparent; border-radius: 10px; text-align: center; font-weight: 600; min-height: 46px; }
+.sets input:focus { border-color: var(--accent); background: var(--bg); }
+.sets .n { font-size: 20px; }
+.chk { border-radius: 10px; background: var(--sunk); border-color: transparent; }
+.chk.on { background: var(--up); color: #0d0d10; font-weight: 700; box-shadow: 0 4px 14px rgba(63,224,142,.35); }
+.chk.pr { background: var(--p15); color: #0d0d10; }
+.extools { background: var(--sunk); }
+.primary { border-radius: 14px; padding: 15px; letter-spacing: .03em; }
+.ghost { border-radius: 10px; }
+details.more-in { border-radius: 14px; }
+/* barre du bas : effet verre + repère de l'onglet actif */
+.nav { background: rgba(26,26,31,.82); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-top-color: rgba(255,255,255,.06); }
+.nav button { position: relative; font-size: 12.5px; }
+.nav button svg { padding: 4px 16px; box-sizing: content-box; border-radius: 99px; transition: background .15s; }
+.nav button[aria-current="page"] svg { background: var(--accent-soft); }
+/* programme */
+.crow { border-radius: 12px; }
+.wkrow { border-radius: 12px; }
+.addbig { border-radius: 12px; }
+/* choix d'exercice : filtres qui défilent avec un fondu sur le bord */
+.chips { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+.pick { border-radius: 12px; padding: 12px 14px; gap: 3px; }
+.pick:not(:disabled):hover { border-color: var(--accent); }
+.chip[data-pq="__bf"]:not([aria-pressed="true"]) { border-color: var(--accent-2); color: var(--accent-2); }
+.sheet { background: radial-gradient(120% 50% at 50% -10%, rgba(255,59,71,.10), transparent 60%), var(--bg); }
+.sheet-head { background: transparent; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* calendrier */
+.cday { border-radius: 11px; }
+.toast { box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 </style>
 
 <div class="wrap">
@@ -390,7 +432,15 @@ const LIBRARY = [
   X("Écarté couché haltères", "pecs", "Haltères", 0),
   X("Écarté incliné haltères", "pecs", "Haltères", 0),
   X("Dips buste penché", "pecs", "Poids du corps", 1),
-  X("Dips assistés machine", "pecs", "Machine", 1),
+  X("Dips assistés machine", "pecs", "Machine", 1, "Bas des pecs : penche le buste en avant sur la machine tractions/dips assistés."),
+  X("Chest press convergent", "pecs", "Machine", 1, "Les bras se rapprochent en fin de poussée : contraction forte du milieu des pecs."),
+  X("Chest press convergent unilatéral", "pecs", "Machine", 1, "Un bras à la fois sur la convergente : corrige un pec plus faible."),
+  X("Chest press prise basse", "pecs", "Machine", 1, "Poignées basses, coudes serrés : vise le bas des pecs."),
+  X("Pec fly machine unilatéral", "pecs", "Machine", 0),
+  X("Développé décliné à la Smith", "pecs", "Smith", 1, "Bas des pecs, trajectoire guidée pour pousser lourd seul."),
+  X("Écarté poulie haute vers le bas", "pecs", "Poulie", 0, "Poulies hautes, mains qui finissent devant les hanches : isole le bas des pecs."),
+  X("Écarté poulie à mi-hauteur", "pecs", "Poulie", 0, "Poulies à hauteur de poitrine : milieu des pecs avec une tension constante."),
+  X("Développé poulie debout", "pecs", "Poulie", 1),
   X("Pompes", "pecs", "Poids du corps", 1),
   X("Pompes pieds surélevés", "pecs", "Poids du corps", 1),
   X("Tractions", "dos", "Poids du corps", 1, "Le meilleur exercice pour élargir le dos (le V)."),
@@ -409,6 +459,13 @@ const LIBRARY = [
   X("Tirage horizontal poulie", "dos", "Poulie", 1),
   X("Tirage horizontal coudes ouverts", "dos", "Poulie", 1),
   X("Rowing à la Smith", "dos", "Smith", 1),
+  X("Tirage vertical divergent", "dos", "Machine", 1, "Les bras s'écartent en descendant : meilleur étirement des dorsaux qu'à la barre."),
+  X("Tirage vertical divergent unilatéral", "dos", "Machine", 1),
+  X("Rowing assis divergent", "dos", "Machine", 1, "Épaisseur du milieu du dos, sans fatiguer le bas du dos."),
+  X("Rowing assis machine unilatéral", "dos", "Machine", 1),
+  X("Tirage horizontal unilatéral poulie", "dos", "Poulie", 1),
+  X("Tirage bras tendus corde", "dos", "Poulie", 0),
+  X("Extensions lombaires machine", "dos", "Machine", 0),
   X("Pull-over poulie", "dos", "Poulie", 0),
   X("Shrug haltères", "dos", "Haltères", 0),
   X("Extensions lombaires", "dos", "Poids du corps", 0),
@@ -420,12 +477,15 @@ const LIBRARY = [
   X("Développé militaire barre", "epaules", "Barre", 1),
   X("Shoulder press machine", "epaules", "Machine", 1),
   X("Développé épaules à la Smith", "epaules", "Smith", 1),
+  X("Shoulder press convergent", "epaules", "Machine", 1, "Trajectoire en arc plus naturelle pour les épaules qu'une barre."),
+  X("Élévations latérales unilatérales poulie", "epaules", "Poulie", 0, "Un bras à la fois, poulie basse : tension sur tout le mouvement."),
   X("Tirage menton prise large", "epaules", "Poulie", 1),
   X("Élévations frontales", "epaules", "Haltères", 0),
   X("Face pull", "arriere", "Poulie", 0, "Corrige les épaules enroulées vers l'avant."),
   X("Oiseau", "arriere", "Haltères", 0),
   X("Reverse fly machine", "arriere", "Machine", 0, "Arrière d'épaule facile à isoler, sur la pec deck inversée."),
   X("Oiseau poulie croisé", "arriere", "Poulie", 0),
+  X("Reverse fly machine unilatéral", "arriere", "Machine", 0),
   X("Curl biceps", "biceps", "Barre", 0),
   X("Curl EZ", "biceps", "Barre", 0),
   X("Curl haltères alterné", "biceps", "Haltères", 0),
@@ -435,6 +495,10 @@ const LIBRARY = [
   X("Curl poulie basse", "biceps", "Poulie", 0),
   X("Curl concentré", "biceps", "Haltères", 0),
   X("Curl araignée", "biceps", "Haltères", 0),
+  X("Curl biceps machine unilatéral", "biceps", "Machine", 0),
+  X("Curl poulie dos à la poulie", "biceps", "Poulie", 0, "Biceps en étirement complet : très efficace pour la croissance."),
+  X("Curl poulie haute vis-à-vis", "biceps", "Poulie", 0),
+  X("Curl marteau corde poulie", "biceps", "Poulie", 0),
   X("Extension triceps poulie", "triceps", "Poulie", 0),
   X("Extension triceps corde", "triceps", "Poulie", 0),
   X("Extension triceps au-dessus de la tête", "triceps", "Poulie", 0),
@@ -444,12 +508,25 @@ const LIBRARY = [
   X("Triceps machine", "triceps", "Machine", 0),
   X("Kickback poulie", "triceps", "Poulie", 0),
   X("Dips banc", "triceps", "Poids du corps", 1),
+  X("Dips assis machine (triceps press)", "triceps", "Machine", 1),
+  X("Extension triceps unilatérale poulie", "triceps", "Poulie", 0),
   X("Crunch poulie", "abdos", "Poulie", 0),
   X("Relevés de jambes suspendu", "abdos", "Poids du corps", 0),
   X("Crunch machine", "abdos", "Machine", 0),
   X("Gainage planche", "abdos", "Poids du corps", 0),
-  X("Roue abdominale", "abdos", "Poids du corps", 0)
+  X("Roue abdominale", "abdos", "Poids du corps", 0),
+  X("Relevés de genoux chaise romaine", "abdos", "Poids du corps", 0),
+  X("Rotation du buste machine", "abdos", "Machine", 0),
+  X("Woodchopper poulie", "abdos", "Poulie", 0)
 ];
+/* disponibles chez Basic-Fit : machines guidées Matrix (ou Technogym selon le club), poulies vis-à-vis, Smith, bancs et haltères */
+const BASICFIT = ["Chest press machine", "Chest press incliné machine", "Pec fly machine", "Dips assistés machine", "Chest press convergent", "Chest press convergent unilatéral", "Chest press prise basse", "Pec fly machine unilatéral", "Développé couché à la Smith", "Développé incliné à la Smith", "Développé décliné à la Smith", "Écarté poulie vis-à-vis", "Écarté poulie basse vers le haut", "Écarté poulie haute vers le bas", "Écarté poulie à mi-hauteur", "Développé poulie debout",
+  "Tractions assistées machine", "Tirage vertical prise large", "Tirage vertical prise neutre", "Tirage vertical prise serrée supination", "Tirage vertical unilatéral", "Tirage vertical divergent", "Tirage vertical divergent unilatéral", "Rowing machine assis", "Rowing assis divergent", "Rowing assis machine unilatéral", "Tirage horizontal poulie", "Tirage horizontal coudes ouverts", "Tirage horizontal unilatéral poulie", "Rowing à la Smith", "Pull-over poulie", "Tirage bras tendus corde", "Extensions lombaires machine",
+  "Élévations latérales poulie", "Élévations latérales machine", "Élévations latérales unilatérales poulie", "Shoulder press machine", "Shoulder press convergent", "Développé épaules à la Smith", "Tirage menton prise large", "Face pull", "Reverse fly machine", "Reverse fly machine unilatéral", "Oiseau poulie croisé",
+  "Curl pupitre machine", "Curl biceps machine unilatéral", "Curl poulie basse", "Curl poulie dos à la poulie", "Curl poulie haute vis-à-vis", "Curl marteau corde poulie",
+  "Extension triceps poulie", "Extension triceps corde", "Extension triceps au-dessus de la tête", "Extension triceps unilatérale poulie", "Triceps machine", "Dips assis machine (triceps press)", "Kickback poulie",
+  "Crunch poulie", "Crunch machine", "Rotation du buste machine", "Woodchopper poulie", "Relevés de genoux chaise romaine"];
+BASICFIT.forEach(n => { const x = LIBRARY.find(y => y.n === n); if (!x) throw new Error("BASICFIT inconnu : " + n); x.bf = true; });
 const EQ_WHY = { Barre: "Le plus efficace pour progresser en force.", Haltères: "Plus d'amplitude, corrige les écarts gauche/droite.", Machine: "Trajectoire guidée : tu peux pousser près de l'échec en sécurité.", Poulie: "Tension constante sur tout le mouvement.", Smith: "Guidé comme une machine, chargé comme une barre.", "Poids du corps": "Aucun réglage, efficace partout." };
 const libFind = (name) => LIBRARY.find(x => norm(x.n) === norm(name));
 const defaultReps = (x) => x.m === "epaules" && !x.c ? "12-20" : x.m === "abdos" ? "10-15" : x.c ? "6-10" : "10-15";
@@ -1318,13 +1395,13 @@ function closePicker() { picker = null; $("#sheet").hidden = true; $("#sheet").i
 function pickItem(x, why) {
   const idx = LIBRARY.indexOf(x);
   const isCur = picker.current && norm(picker.current) === norm(x.n);
-  return `<button class="pick ${isCur ? "cur" : ""}" data-pick="${idx}" ${isCur ? "disabled" : ""}><b>${esc(x.n)}</b><small>${esc(MUSCLES[x.m])} · ${esc(x.q)} · ${x.c ? "polyarticulaire" : "isolation"}${picker.exclude?.some(n => norm(n) === norm(x.n)) && !isCur ? " · déjà dans ce jour" : ""}</small>${why ? `<em>${esc(why)}</em>` : ""}</button>`;
+  return `<button class="pick ${isCur ? "cur" : ""}" data-pick="${idx}" ${isCur ? "disabled" : ""}><b>${esc(x.n)}</b><small>${esc(MUSCLES[x.m])} · ${esc(x.q)} · ${x.c ? "polyarticulaire" : "isolation"}${x.bf ? ' · <span class="bf">Basic-Fit</span>' : ""}${picker.exclude?.some(n => norm(n) === norm(x.n)) && !isCur ? " · déjà dans ce jour" : ""}</small>${why ? `<em>${esc(why)}</em>` : ""}</button>`;
 }
 function renderPicker() {
   const p = picker; const m = p.muscle;
   const curLib = p.current ? libFind(p.current) : null;
   const pool = LIBRARY.filter(x => (m ? x.m === m : PRIORITY.includes(x.m)) && !p.exclude?.some(n => norm(n) === norm(x.n)) && !(p.current && norm(p.current) === norm(x.n)));
-  const score = (x) => (x.r ? 4 : 0) + (curLib && x.q !== curLib.q ? 1.5 : 0) + (x.c ? 1 : 0) + (PRIORITY.indexOf(x.m) >= 0 ? 1 - PRIORITY.indexOf(x.m) * .2 : 0);
+  const score = (x) => (x.r ? 4 : 0) + (curLib && x.q !== curLib.q ? 1.5 : 0) + (x.c ? 1 : 0) + (x.bf ? .5 : 0) + (PRIORITY.indexOf(x.m) >= 0 ? 1 - PRIORITY.indexOf(x.m) * .2 : 0);
   const sugg = pool.sort((a, b) => score(b) - score(a)).slice(0, 4);
   const eqs = [...new Set(LIBRARY.map(x => x.q))];
   $("#sheet").innerHTML = `<div class="sheet-in">
@@ -1337,7 +1414,7 @@ function renderPicker() {
       <p class="label">Tous les exercices</p>
       <input id="pk-q" type="search" placeholder="Chercher : poulie, incliné, curl…" value="${esc(p.q)}" autocomplete="off">
       <div class="chips">${[["", "Tous"], ...Object.entries(MUSCLES).filter(([k]) => k !== "autre")].map(([k, l]) => `<button class="chip" data-pm="${k}" aria-pressed="${p.filterM === k}">${esc(l)}</button>`).join("")}</div>
-      <div class="chips">${[["", "Tout matériel"], ...eqs.map(q => [q, q])].map(([k, l]) => `<button class="chip" data-pq="${esc(k)}" aria-pressed="${p.eq === k}">${esc(l)}</button>`).join("")}</div>
+      <div class="chips">${[["", "Tout matériel"], ["__bf", "🟠 Machines Basic-Fit"], ...eqs.map(q => [q, q])].map(([k, l]) => `<button class="chip" data-pq="${esc(k)}" aria-pressed="${p.eq === k}">${esc(l)}</button>`).join("")}</div>
       <div class="picklist" id="pk-list"></div>
     </section>
     <section class="card"><label class="field" for="pk-custom">Pas dans la liste ? Écris son nom<input id="pk-custom" placeholder="ex. Chest press convergent" style="font-size:16px;text-transform:none;letter-spacing:0"></label><button class="ghost" id="pk-usecustom">Utiliser ce nom</button></section>
@@ -1346,7 +1423,7 @@ function renderPicker() {
 }
 function renderPickerList() {
   const p = picker; const q = norm(p.q);
-  const list = LIBRARY.filter(x => (!p.filterM || x.m === p.filterM) && (!p.eq || x.q === p.eq) && (!q || norm(x.n + " " + x.q + " " + MUSCLES[x.m]).includes(q)));
+  const list = LIBRARY.filter(x => (!p.filterM || x.m === p.filterM) && (!p.eq || (p.eq === "__bf" ? x.bf : x.q === p.eq)) && (!q || norm(x.n + " " + x.q + " " + MUSCLES[x.m] + (x.bf ? " basic-fit basic fit" : "")).includes(q)));
   $("#pk-list").innerHTML = list.length ? list.map(x => pickItem(x)).join("") : `<p class="sub">Aucun exercice ne correspond. Change les filtres ou écris son nom plus bas.</p>`;
 }
 
