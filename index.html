@@ -346,6 +346,35 @@ body.kb .nav { display: none; }
 .bk-acts { display: flex; gap: 8px; flex-wrap: wrap; } .bk-acts .primary { flex: 1 1 auto; }
 @media (max-width: 359px) { header.top h1 { font-size: 26px; } header.top { flex-wrap: nowrap; } }   /* clavier ouvert : la barre du bas laisse la place */
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+/* ===== programme : semaine visuelle, résumé, fiche ===== */
+.wkgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.wkcell { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 84px; padding: 8px; border-radius: 12px; background: var(--sunk); border: 1.5px solid transparent; cursor: pointer; overflow: hidden; }
+.wkcell small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.wkcell b { font-family: var(--display); font-size: 15px; line-height: 1.05; text-transform: uppercase; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wkcell i { font-style: normal; font-size: 11px; color: var(--muted); margin-top: auto; }
+.wkcell.on { background: linear-gradient(160deg, var(--accent-soft), var(--surface)); border-color: rgba(255,59,71,.5); }
+.wkcell.on b { color: var(--fg); }
+.wkcell.on small { color: var(--accent); }
+.wkcell.today { box-shadow: 0 0 0 2px var(--fg) inset; }
+.wkcell select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.wkcell:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dsum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dsum div { background: var(--sunk); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.dsum b { font-family: var(--display); font-size: 21px; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dsum span { font-size: 12px; color: var(--muted); }
+.dmus { display: flex; flex-wrap: wrap; gap: 6px; }
+.dmus span { font-size: 12px; color: var(--muted); background: var(--sunk); border-radius: 99px; padding: 3px 10px; }
+.dmus b { color: var(--fg); }
+.cname b { text-decoration: underline dotted rgba(255,255,255,.3); text-underline-offset: 3px; }
+#fiche { z-index: 55; }
+.fc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.fc-tags span { font-size: 12px; font-weight: 600; background: var(--sunk); border-radius: 99px; padding: 4px 10px; color: var(--fg); }
+.fc-tags .bf { color: var(--accent-2); background: rgba(255,122,61,.14); }
+.fc-why { color: var(--up); font-size: 15px; }
+.fc-perf { display: grid; gap: 6px; }
+.fc-perf div { display: flex; justify-content: space-between; gap: 10px; background: var(--sunk); border-radius: 9px; padding: 9px 12px; font-size: 14px; }
+.fc-perf span { color: var(--muted); }
+.rules li { margin-bottom: 6px; }
 /* ===== nouveautés ===== */
 #news { z-index: 60; }
 .news h3 { font-size: 22px; }
@@ -447,6 +476,7 @@ details.more-in { border-radius: 14px; }
 <div class="sheet" id="bilan" hidden role="dialog" aria-modal="true" aria-labelledby="bl-title"></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pk-title"></div>
 <div class="sheet" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="nw-title"></div>
+<div class="sheet" id="fiche" hidden role="dialog" aria-modal="true" aria-labelledby="fc-title"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -944,17 +974,25 @@ function suggestFor(d, n = 3) {
     .sort((a, b) => (b.r ? 2 : 0) - (a.r ? 2 : 0) || focus.indexOf(a.m) - focus.indexOf(b.m)).slice(0, n);
 }
 
+const dayMinutes = (d) => 8 + Math.round(d.ex.reduce((u, x) => u + Number(x.sets || 0) * (40 + optimalRest(x)), 0) / 60);
+function daySummary(d) {
+  const sets = d.ex.reduce((u, x) => u + Number(x.sets || 0), 0); const m = {};
+  d.ex.forEach(x => m[x.muscle] = (m[x.muscle] || 0) + Number(x.sets || 0));
+  return `<div class="dsum"><div><b>${d.ex.length}</b><span>exercice${d.ex.length > 1 ? "s" : ""}</span></div><div><b>${sets}</b><span>séries</span></div><div><b>~${dayMinutes(d)}</b><span>minutes</span></div></div>
+    ${Object.keys(m).length ? `<div class="dmus">${Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(MUSCLES[k] || k)} <b>${n}</b></span>`).join("")}</div>` : ""}`;
+}
 function composeHtml(d) {
   const others = prog().days.filter(x => x.id !== d.id);
   return `<section class="compose" id="compose">
     <input class="titlein" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
+    ${daySummary(d)}
     <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance">
       <option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
     ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
-    <p class="hint">Touche un exercice pour le changer · glisse ⠿ pour l'ordre, ou sur un jour en haut pour l'y déplacer.</p>
+    <p class="hint">Touche un exercice pour voir sa fiche ou le remplacer · glisse ⠿ pour l'ordre, ou sur un jour en haut pour l'y déplacer.</p>
     ${d.ex.map((ex, i) => `<div class="crow" data-idx="${i}" data-ex="${ex.id}">
       <button class="handle" aria-label="Glisser ${esc(ex.name)}">⠿</button>
-      <button class="cname" data-pickreplace="${ex.id}"><b>${esc(ex.name)}</b><small>${esc(MUSCLES[ex.muscle] || "")} · ${esc(ex.reps)} reps · repos ${fmtRest(optimalRest(ex))}</small></button>
+      <button class="cname" data-fiche="${ex.id}"><b>${esc(ex.name)}</b><small>${esc(MUSCLES[ex.muscle] || "")} · ${esc(ex.reps)} reps · repos ${fmtRest(optimalRest(ex))}</small></button>
       <div class="step"><button data-rmset="${ex.id}" aria-label="Une série de moins" ${ex.sets <= 1 ? "disabled" : ""}>−</button><span aria-label="séries">${ex.sets}</span><button data-addset="${ex.id}" aria-label="Une série de plus">+</button></div>
       <button class="more" data-more="${ex.id}" aria-expanded="${moreOpen === ex.id}" aria-label="Plus d'options">⋯</button>
       ${moreOpen === ex.id ? `<div class="opts">
@@ -1493,9 +1531,10 @@ function weekHtml() {
   const days = prog().days;
   return `<section class="card">
     <div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
-    <div class="wk">${WD_ORDER.map(w => { const d = days.find(x => dayWd(x) === w);
+    <div class="wkgrid">${WD_ORDER.map(w => { const d = days.find(x => dayWd(x) === w);
       const others = days.filter(x => x !== d);
-      return `<label class="wkrow ${d ? "on" : ""}"><span>${WD_LABELS[w]}</span><select data-wkday="${w}" aria-label="Séance du ${WD_LABELS[w].toLowerCase()}">
+      const isT = w === new Date().getDay();
+      return `<label class="wkcell ${d ? "on" : ""} ${isT ? "today" : ""}"><small>${WD_LABELS[w].slice(0, 3)}${isT ? " · auj." : ""}</small><b>${d ? esc(d.title) : "Repos"}</b>${d ? `<i>${d.ex.length} exo${d.ex.length > 1 ? "s" : ""} · ~${dayMinutes(d)} min</i>` : `<i>＋ ajouter</i>`}<select data-wkday="${w}" aria-label="Séance du ${WD_LABELS[w].toLowerCase()} : ${d ? esc(d.title) : "repos"}. Changer">
         <option value="" ${d ? "" : "selected"}>Repos</option>
         ${d ? `<option value="${d.id}" selected>${esc(d.title)}</option>` : ""}
         <optgroup label="＋ Ajouter une séance">${Object.keys(TEMPLATES).map(k => `<option value="__tpl:${k}">${esc(TEMPLATES[k].title)}</option>`).join("")}
@@ -1504,7 +1543,7 @@ function weekHtml() {
         ${days.length ? `<optgroup label="⧉ Refaire une de mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
         ${others.length ? `<optgroup label="⇄ Déplacer ici (échange les jours)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
       </select></label>`; }).join("")}</div>
-    <p class="hint">Pour chaque jour : ajoute une séance, refais une séance que tu as déjà (elle est copiée, tu peux donc faire la même plusieurs fois par semaine) ou déplace-en une (les deux jours échangent).</p>
+    <p class="hint">Touche un jour pour ajouter une séance, refaire une séance que tu as déjà (copie) ou en déplacer une (les deux jours échangent).</p>
     ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}
   </section>`;
 }
@@ -1519,6 +1558,51 @@ function viewProgramme() {
   <div class="savebar" id="savebar"><span class="savestate" id="savestate">Enregistré automatiquement</span><button class="primary" id="psave">💾 Sauvegarder</button></div>`;
 }
 
+
+/* ---------- fiche exercice (onglet Programme) ---------- */
+function tipsFor(name, m, q) {
+  const n = norm(name), out = [];
+  const T = {
+    pecs: "Omoplates serrées et basses, poitrine sortie : ce sont les pecs qui poussent, pas les épaules.",
+    dos: "Tire avec les coudes, pas avec les mains. Poitrine haute, sans te balancer.",
+    epaules: "Monte jusqu'à hauteur d'épaules, pas plus haut, coudes légèrement fléchis.",
+    arriere: "Bras presque tendus, écarte vers l'arrière sans hausser les épaules.",
+    biceps: "Coudes fixes, descends complètement à chaque rep.",
+    triceps: "Coudes serrés et immobiles, tends complètement le bras.",
+    abdos: "Enroule le dos et souffle en contractant, sans tirer sur la nuque." };
+  if (T[m]) out.push(T[m]);
+  if (m === "pecs" && /(decline|haute vers le bas|dips|prise basse)/.test(n)) out.push("Cible le bas des pecs : finis le mouvement vers le bas, devant les hanches.");
+  else if (m === "pecs" && /incline|basse vers le haut/.test(n)) out.push("Cible le haut des pecs : banc ou trajectoire vers le haut, autour de 30°.");
+  else if (m === "pecs" && /(convergent|mi-hauteur|fly|ecarte)/.test(n)) out.push("Serre fort en fin de mouvement : c'est là que le milieu des pecs travaille le plus.");
+  if (q === "Machine") out.push(/press|chest|dips/.test(n) ? "Règle le siège pour que les poignées arrivent à hauteur du milieu de la poitrine (des épaules pour un shoulder press)." : /tirage|traction|rowing/.test(n) ? "Cale bien les cuisses ou la poitrine contre les appuis avant de tirer." : "Règle le siège et l'amplitude avant la première série, puis note tes réglages.");
+  if (q === "Poulie") out.push("Règle la hauteur de la poulie avant de commencer et garde la tension sur tout le mouvement.");
+  if (q === "Smith") out.push("Place les sécurités juste sous le point le plus bas.");
+  if (q === "Barre" || q === "Haltères") out.push("Fais 1 ou 2 séries légères avant de charger.");
+  return out;
+}
+function openFiche(id) {
+  const ex = allEx()[id]; if (!ex) return;
+  const lib = libFind(ex.name); const q = lib?.q || "";
+  const end = addDays(today(), 1);
+  const last = lastFor(ex, end), best = bestBefore(ex.name, end);
+  const times = sessions.filter(s => Object.keys(s.sets || {}).some(k => norm(exName(s, k)) === norm(ex.name) && filled(s.sets[k]).length)).length;
+  const fmtB = (b) => !b ? "–" : b.bw ? `${b.reps} reps` : `${fmtNum(b.kg)} kg × ${b.reps}`;
+  const el = $("#fiche");
+  el.innerHTML = `<div class="sheet-in">
+    <div class="sheet-head"><h2 id="fc-title">${esc(ex.name)}</h2><button class="ghost" id="fiche-close">Fermer</button></div>
+    <div class="fc-tags"><span>${esc(MUSCLES[ex.muscle] || "")}</span>${q ? `<span>${esc(q)}</span>` : ""}${lib ? `<span>${lib.c ? "polyarticulaire" : "isolation"}</span>` : ""}${lib?.bf ? `<span class="bf">Basic-Fit</span>` : ""}</div>
+    ${lib?.r || EQ_WHY[q] ? `<p class="fc-why">${esc(lib?.r || EQ_WHY[q])}</p>` : ""}
+    <div class="dsum"><div><b>${ex.sets} × ${esc(ex.reps)}</b><span>prévu</span></div><div><b>${fmtRest(optimalRest(ex))}</b><span>de repos</span></div><div><b>${times}</b><span>fois fait</span></div></div>
+    <section class="card"><p class="label">Tes perfs</p>
+      <div class="fc-perf"><div><span>Dernière fois${last ? ` · ${fmtDate(last.date)}` : ""}</span><b>${last ? esc(setLine(last.sets)) : "pas encore faite"}</b></div>
+      <div><span>Record</span><b style="color:var(--p15)">${fmtB(best)}</b></div></div>
+      ${times > 1 ? `<button class="ghost" id="fiche-curve" data-ex="${esc(norm(ex.name))}">Voir la courbe de progression</button>` : ""}</section>
+    <section class="card"><p class="label">Bien le faire</p><ul class="rules">${tipsFor(ex.name, ex.muscle, q).map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>
+    <button class="primary" data-pickreplace="${ex.id}">⇄ Remplacer l'exercice</button>
+  </div>`;
+  el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
+}
+function closeFiche(keepScroll) { const el = $("#fiche"); el.hidden = true; el.innerHTML = ""; if (!keepScroll) document.body.style.overflow = ""; }
 /* ================= choix d'exercice ================= */
 let picker = null;
 function fromLib(x, old, dayId) {
@@ -2062,6 +2146,10 @@ document.addEventListener("click", async (e) => {
     if (ds.post === "cancel") { delete postponed[d.id]; savePost(); toast("Décalage annulé"); }
     else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
     render(); return; }
+  if (ds.fiche) { openFiche(ds.fiche); return; }
+  if (t.id === "fiche-close") { closeFiche(); return; }
+  if (t.id === "fiche-curve") { closeFiche(); progEx = ds.ex; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
+  if (ds.pickreplace && !$("#fiche").hidden) closeFiche(true);
   if (t.id === "home-go") { goToNext(); doneSets.clear(); tab = "seance"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "home-force") { const k = t.dataset.ex; if (k) progEx = k; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "st-close") { closeSettings(); return; }
@@ -2479,7 +2567,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.2";
+const APP_VERSION = "2026-12-12.3";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2499,6 +2587,10 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.3", titre: "Un onglet Programme plus clair", items: [
+    ["📅", "Ta semaine en un coup d'œil", "Les 7 jours sont maintenant des cases avec la séance, le nombre d'exercices et la durée. Touche un jour pour ajouter, copier ou déplacer une séance."],
+    ["⏱", "Résumé de chaque séance", "En haut de la séance : exercices, séries, durée estimée et séries par muscle."],
+    ["ℹ", "Fiche exercice", "Touche le nom d'un exercice : muscles travaillés, conseils et réglages, ta dernière perf, ton record et ta courbe. Le bouton « Remplacer » est dans la fiche."] ] },
   { v: "2026-12-12.2", titre: "Accueil, séances décalées et machines Basic-Fit", items: [
     ["🏠", "Nouvel écran d'accueil", "Ta prochaine séance en grand, ta semaine, tes chiffres clés et ta courbe de progression. Le bouton « Démarrer la séance » t'emmène directement à la séance."],
     ["↔", "Décaler une séance", "Sous la carte de l'accueil : Demain, Après-demain ou Autre jour. Ton programme ne change pas, et tu peux annuler le décalage."],
