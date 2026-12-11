@@ -139,7 +139,7 @@ td .s.top { font-weight: 600; }
 .rm { color: var(--accent) !important; }
 .titlein { width: 100%; font-family: var(--display); font-size: 18px; text-transform: uppercase; }
 
-.nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); z-index: 25; }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); z-index: 25; }
 .nav button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0; color: var(--muted); font-size: 13px; font-weight: 600; }
 .nav button svg { width: 22px; height: 22px; }
 .nav button[aria-current="page"] { color: var(--accent); }
@@ -346,6 +346,35 @@ body.kb .nav { display: none; }
 .bk-acts { display: flex; gap: 8px; flex-wrap: wrap; } .bk-acts .primary { flex: 1 1 auto; }
 @media (max-width: 359px) { header.top h1 { font-size: 26px; } header.top { flex-wrap: nowrap; } }   /* clavier ouvert : la barre du bas laisse la place */
 @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+/* ===== accueil ===== */
+.home-head { display: flex; flex-direction: column; gap: 2px; }
+.home-title { font-size: 34px; line-height: 1; }
+.home-title em { font-style: normal; color: var(--accent); }
+.home-hero { border-radius: 22px; padding: 18px; background: linear-gradient(140deg, var(--accent), var(--accent-2)); color: #fff; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(255,59,71,.35); }
+.home-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.home-k { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; opacity: .92; }
+.home-big { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.home-badge { background: rgba(13,13,16,.28); border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.home-list { font-size: 14px; line-height: 1.45; }
+.home-go { min-height: 56px; border-radius: 14px; border: 0; background: var(--bg); color: #fff; font-family: var(--display); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .03em; }
+.home-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.home-week button { border: 1.5px solid transparent; background: transparent; border-radius: 11px; padding: 4px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.home-week small { font-size: 11px; font-weight: 600; }
+.home-week span { font-size: 16px; font-weight: 600; color: var(--fg); }
+.home-week .done { background: var(--accent); box-shadow: 0 0 14px rgba(255,59,71,.4); color: #fff; }
+.home-week .done span { color: #fff; }
+.home-week .plan { border: 1.5px dashed var(--muted); }
+.home-week .today { box-shadow: 0 0 0 2px var(--fg) inset; }
+.home-week .moved { border-color: var(--accent-2); color: var(--accent-2); }
+.home-week .moved span { color: var(--accent-2); }
+.home-move .chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+.home-move .chip small { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.home-move .chip[aria-pressed="true"] small { color: #fff; }
+.home-pick { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.home-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.home-curve { flex-direction: row; align-items: center; gap: 14px; text-align: left; color: var(--fg); width: 100%; }
+.home-curve span { display: flex; flex-direction: column; min-width: 0; }
+.home-curve small { color: var(--muted); font-size: 13px; }
 /* ===== v3 : finitions visuelles (mêmes couleurs, mêmes onglets) ===== */
 :root { --muted: #b3b3bd; --r: 16px; }
 body { background: radial-gradient(120% 60% at 50% -10%, rgba(255,59,71,.10), transparent 60%) fixed, var(--bg); }
@@ -400,6 +429,7 @@ details.more-in { border-radius: 14px; }
 
 
 <nav class="nav" id="nav" aria-label="Sections">
+  <button data-tab="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Accueil</button>
   <button data-tab="seance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Séance</button>
   <button data-tab="historique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Historique</button>
   <button data-tab="programme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Programme</button>
@@ -614,7 +644,7 @@ let cfg = clone(DEFAULT_CFG);
 let sessions = [];
 let weights = [];
 let profil = {};           // taille, âge, sexe, activité
-let tab = "seance";
+let tab = "accueil";     // on arrive sur l'accueil, puis « Démarrer la séance »
 let curDate = today();
 let curDayByProg = {};
 let draft = null;          // copie du programme en cours d'édition
@@ -647,6 +677,24 @@ function nextToDo() {
   return order[(i + 1) % order.length].id;
 }
 const defaultDay = () => nextToDo() || prog().days[0]?.id;
+/* séance décalée : seulement l'affichage (accueil, semaine, statut), le programme ne bouge pas.
+   { [id du jour]: { to: date choisie, from: date prévue, at: jour du décalage } } — s'efface une fois la séance faite ou la date passée */
+let postponed = {}; try { postponed = JSON.parse(localStorage.getItem("carnet-decale") || "{}") || {}; } catch (e) {}
+function savePost() { try { localStorage.setItem("carnet-decale", JSON.stringify(postponed)); } catch (e) {} }
+function postFor(dayId) {
+  const p = postponed[dayId]; if (!p) return null;
+  if (p.to < today() || sessions.some(s => s.day === dayId && isDone(s) && s.date >= p.at)) { delete postponed[dayId]; savePost(); return null; }
+  return p;
+}
+/* date prévue d'une séance : aujourd'hui si elle est en retard ou sans jour fixe, sinon son prochain jour de la semaine */
+function plannedDate(d) {
+  const t = today(), wd = dayWd(d); if (wd == null) return t;
+  const tw = new Date().getDay(); const lastOcc = addDays(t, -((tw - wd + 7) % 7));
+  const lastDone = sessions.filter(isDone).map(x => x.date).sort().pop() || "";
+  if (lastDone && lastOcc > lastDone && lastOcc < t) return t;
+  return addDays(t, roll(wd));
+}
+const whenTxt = (iso) => iso === today() ? "aujourd'hui" : iso === addDays(today(), 1) ? "demain" : dateLabel(iso);
 let manualNav = false;       // true quand tu as choisi toi-même un jour ou une date
 let sessionsLoaded = false;
 function goToNext() { manualNav = false; curDate = today(); curDayByProg[cfg.active] = defaultDay(); }
@@ -822,7 +870,7 @@ function refresh(reason) {
   if (drag || picker) return;
   if (settingsOpen && (reason === "weights" || reason === "all") && !document.activeElement?.matches?.("#settings input, #settings textarea")) renderSettings();
   /* ne redessine que l'onglet concerné par la donnée qui a changé */
-  const concerns = { sessions: ["seance", "historique"], weights: ["historique"], cfg: ["seance", "historique", "programme"], all: ["seance", "historique", "programme"] }[reason] || [];
+  const concerns = { sessions: ["accueil", "seance", "historique"], weights: ["historique"], cfg: ["accueil", "seance", "historique", "programme"], all: ["accueil", "seance", "historique", "programme"] }[reason] || [];
   if (!concerns.includes(tab)) return;
   if (tab === "seance" && reason !== "all") {
     const typing = document.activeElement?.matches?.("#view input, #view textarea");
@@ -835,7 +883,8 @@ function render() {
   _allEx = null;
   $$("#nav button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const v = $("#view");
-  if (tab === "seance") { v.innerHTML = viewSeance(); updateKcal(); }
+  if (tab === "accueil") v.innerHTML = viewAccueil();
+  else if (tab === "seance") { v.innerHTML = viewSeance(); updateKcal(); }
   else if (tab === "historique") v.innerHTML = viewHistorique();
   else v.innerHTML = viewProgramme();
   armed = null;
@@ -915,6 +964,7 @@ function seanceStatus(d, existing) {
   if (existing) return `<span class="st prog">Non terminée</span> ${fmtDate(curDate)}`;
   if (curDate !== today()) return `Séance du ${fmtDate(curDate)}`;
   if (d.id !== nextToDo()) return `Pas ta prochaine séance, mais tu peux la faire.`;
+  const pp = postFor(d.id); if (pp && pp.to > today()) return `<span class="st next">Décalée</span> à ${esc(whenTxt(pp.to))} · tu peux quand même la faire`;
   const wd = dayWd(d), tw = new Date().getDay();
   if (wd == null || wd === tw) return `<span class="st todo">À faire aujourd'hui</span>`;
   const lastOcc = addDays(today(), -((tw - wd + 7) % 7));
@@ -1161,6 +1211,84 @@ function viewHistorique() {
 }
 
 const GOAL_DATE = "2027-06-21";
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "home-postdate" || !e.target.value) return;
+  const d = prog().days.find(x => x.id === nextToDo()); if (!d) return;
+  const iso = e.target.value; if (iso <= today()) return;
+  postponed[d.id] = { to: iso, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(iso)}`); render();
+});
+/* ---------- Accueil : la séance du jour, ta semaine, tes progrès ---------- */
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+function bestE(arr) { return Math.max(0, ...filled(arr).map(x => e1rm(x.kg || 0, x.reps || 0))); }
+/* évolution moyenne de la force (1RM estimé) : 4 dernières semaines contre les 4 d'avant, sur les exercices faits dans les deux */
+function forceTrend() {
+  const t = today(), a = addDays(t, -28), b = addDays(t, -56); const now = {}, before = {};
+  sessions.forEach(s => Object.entries(s.sets || {}).forEach(([id, arr]) => { const nm = exName(s, id); if (!nm) return; const e = bestE(arr); if (!e) return; const k = norm(nm);
+    if (s.date > a && s.date <= t) now[k] = Math.max(now[k] || 0, e); else if (s.date > b && s.date <= a) before[k] = Math.max(before[k] || 0, e); }));
+  const ks = Object.keys(now).filter(k => before[k]); if (!ks.length) return null;
+  return Math.round(ks.reduce((u, k) => u + (now[k] / before[k] - 1), 0) / ks.length * 100);
+}
+/* exercice le plus suivi, pour la mini-courbe */
+function homeCurve() {
+  const m = {};
+  sessions.forEach(s => Object.entries(s.sets || {}).forEach(([id, arr]) => { const nm = exName(s, id); if (!nm || !filled(arr).length) return; const k = norm(nm); (m[k] ||= { name: nm, pts: [] });
+    m[k].pts.push({ date: s.date, kg: Math.max(...filled(arr).map(x => x.kg || 0)), e: bestE(arr) }); }));
+  const best = Object.entries(m).filter(([, o]) => o.pts.length >= 2 && Math.max(...o.pts.map(p => p.kg)) > 0).sort((x, y) => y[1].pts.length - x[1].pts.length)[0];
+  if (!best) return null;
+  const [k, o] = best; o.pts.sort((x, y) => x.date.localeCompare(y.date));
+  const ys = o.pts.map(p => p.e), lo = Math.min(...ys), hi = Math.max(...ys), W = 120, H = 44;
+  const d = o.pts.map((p, i) => `${i ? "L" : "M"}${(2 + i / (o.pts.length - 1) * (W - 4)).toFixed(1)},${(H - 4 - (hi > lo ? (p.e - lo) / (hi - lo) : .5) * (H - 8)).toFixed(1)}`).join("");
+  const wk = Math.max(1, Math.round((new Date(o.pts.at(-1).date) - new Date(o.pts[0].date)) / 6048e5));
+  return { k, name: o.name, d, from: o.pts[0].kg, to: o.pts.at(-1).kg, wk };
+}
+function viewAccueil() {
+  const t = today(), now = new Date(t + "T12:00:00");
+  const dateTxt = `${WD_LABELS[now.getDay()]} ${now.getDate()} ${MOIS[now.getMonth()]}`;
+  const p = prog(); const d = p.days.find(x => x.id === nextToDo()) || p.days[0];
+  const doneToday = sessions.find(s => s.date === t && s.done);
+  if (!d) return `<section class="home-hero"><p class="home-k">Aucune séance prévue</p><p class="home-big">Crée ton programme</p><button class="home-go" data-tab="programme">Ouvrir le programme</button></section>`;
+  const ex = effEx(d, t);
+  const min = 8 + Math.round(ex.reduce((u, x) => u + Number(x.sets || 0) * (40 + optimalRest(x)), 0) / 60);
+  const pp = postFor(d.id), base = plannedDate(d), due = pp ? pp.to : base;
+  const when = pp ? `Décalée · ${whenTxt(pp.to)}` : due === t ? "Séance du jour" : `Prochaine séance · ${whenTxt(due)}`;
+  const inProg = sessions.some(s => s.date === t && s.day === d.id && !s.done && validated(s));
+  const nBf = ex.filter(x => libFind(x.name)?.bf).length;
+  /* semaine en cours */
+  const mon = mondayOf(t);
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+  const planWd = new Set(p.days.map(dayWd).filter(x => x != null));
+  const movedTo = pp ? pp.to : null, movedFrom = pp ? pp.from : null;
+  const weekDone = sessions.filter(s => counted(s) && s.date >= mon && s.date <= addDays(mon, 6));
+  const prMonth = recentPRs(999).filter(x => x.date.slice(0, 7) === t.slice(0, 7)).length;
+  const ft = forceTrend(); const cv = homeCurve();
+  const left = Math.ceil((new Date(GOAL_DATE + "T12:00:00") - now) / 864e5);
+  return `${backupBanner()}
+  <section class="home-head"><p class="sub">${esc(dateTxt)}${left > 0 ? ` · objectif été J-${left}` : ""}</p>
+    <h2 class="home-title">${doneToday ? `Bien joué, <em>c'est fait</em>` : `Prêt pour <em>${esc(d.title)}</em>`}</h2></section>
+  <section class="home-hero">
+    <div class="home-row"><div><p class="home-k">${doneToday ? "Séance suivante" : esc(when)}</p><p class="home-big">${ex.length} exercice${ex.length > 1 ? "s" : ""} · ~${min} min</p></div>${nBf ? `<span class="home-badge">Basic-Fit</span>` : ""}</div>
+    <p class="home-list">${ex.map(x => esc(x.name)).join(" · ") || "Pas encore d'exercice dans cette séance."}</p>
+    <button class="home-go" id="home-go">${inProg ? "Reprendre la séance" : due > t && !doneToday ? "La faire maintenant" : "Démarrer la séance"}</button>
+  </section>
+  ${doneToday || inProg ? "" : `<section class="card home-move"><div class="top"><p class="label">Décaler cette séance</p>${pp ? `<button class="mini" data-post="cancel">Annuler le décalage</button>` : ""}</div>
+    <div class="chips">${[1, 2].map(n => { const iso = addDays(t, n); return `<button class="chip" data-post="${iso}" aria-pressed="${pp?.to === iso}">${n === 1 ? "Demain" : "Après-demain"} <small>${fmtDate(iso)}</small></button>`; }).join("")}
+      <label class="chip home-pick">Autre jour<input type="date" id="home-postdate" min="${addDays(t, 1)}" max="${addDays(t, 13)}" value="${pp ? pp.to : ""}" aria-label="Choisir le jour de la séance"></label></div>
+    <p class="hint">Ton programme ne change pas : seule cette séance est repoussée.</p></section>`}
+  <div class="tiles">
+    <div class="tile"><b>${weekDone.length}/${p.days.length}</b><span>cette semaine</span></div>
+    <div class="tile"><b style="color:${ft == null ? "var(--fg)" : ft >= 0 ? "var(--up)" : "var(--warn)"}">${ft == null ? "–" : (ft >= 0 ? "+" : "") + ft + " %"}</b><span>force sur 1 mois</span></div>
+    <div class="tile"><b style="color:var(--p15)">${prMonth}</b><span>record${prMonth > 1 ? "s" : ""} ce mois</span></div>
+  </div>
+  <section class="card"><p class="label">Ma semaine</p>
+    <div class="home-week">${weekDays.map(iso => { const dt = new Date(iso + "T12:00:00"); const done = weekDone.some(s => s.date === iso); const moved = !done && iso === movedTo; const plan = !done && !moved && iso !== movedFrom && planWd.has(dt.getDay()) && iso >= t;
+      return `<button data-cal="${iso}" class="${done ? "done" : moved ? "plan moved" : plan ? "plan" : ""} ${iso === t ? "today" : ""}" aria-label="${esc(dateLabel(iso))}${done ? ", séance faite" : moved ? ", séance décalée ici" : plan ? ", séance prévue" : ""}"><small>${"DLMMJVS"[dt.getDay()]}</small><span>${dt.getDate()}</span></button>`; }).join("")}</div>
+    <div class="legend"><span class="lg-done">Faite</span><span class="lg-plan">Prévue</span>${pp ? `<span class="lg-moved">↔ Décalée</span>` : ""}</div>
+  </section>
+  ${cv ? `<button class="card home-curve" id="home-force" data-ex="${esc(cv.k)}"><svg width="120" height="44" viewBox="0 0 120 44" fill="none" aria-hidden="true"><path d="${cv.d}" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><b>${esc(cv.name)}</b><small>${cv.from === cv.to ? `${fmtNum(cv.to)} kg` : `de ${fmtNum(cv.from)} à ${fmtNum(cv.to)} kg`} en ${cv.wk} semaine${cv.wk > 1 ? "s" : ""} · voir la courbe</small></span></button>`
+    : `<section class="card"><p class="sub">Après quelques séances, ta courbe de progression apparaîtra ici.</p></section>`}`;
+}
+
 function goalHtml() {
   const thisMon = mondayOf(today());
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(thisMon, -7 * (7 - i)));
@@ -1920,6 +2048,12 @@ document.addEventListener("click", async (e) => {
   if (ds.tadd) { timerEnd += Number(ds.tadd) * 1000; timerDur = Math.max(timerDur, Math.ceil((timerEnd - Date.now()) / 1000)); timerRang = false; tickTimer(); return; }
   if (ds.tstop) { stopTimer(); return; }
   if (t.id === "open-settings") { openSettings(); return; }
+  if (ds.post && tab === "accueil") { const d = prog().days.find(x => x.id === nextToDo()); if (!d) return;
+    if (ds.post === "cancel") { delete postponed[d.id]; savePost(); toast("Décalage annulé"); }
+    else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
+    render(); return; }
+  if (t.id === "home-go") { goToNext(); doneSets.clear(); tab = "seance"; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.id === "home-force") { const k = t.dataset.ex; if (k) progEx = k; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "st-close") { closeSettings(); return; }
   if (t.id === "bl-close") { closeBilan(); return; }
   if (t.id === "bl-share") { shareSession(bilanSession); return; }
@@ -2335,7 +2469,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-11-25.5";
+const APP_VERSION = "2026-12-12.1";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
