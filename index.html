@@ -402,6 +402,29 @@ body.kb .nav { display: none; }
 .pedit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pedit-head h2 { font-size: 22px; line-height: 1.05; }
 .pedit-head .primary { flex-shrink: 0; padding: 10px 16px; font-size: 18px; }
+/* ===== programme tout sur une page (G + H) ===== */
+.ptitle { width: 100%; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: transparent; font-family: var(--display); font-weight: 700; font-size: 28px !important; text-transform: uppercase; padding: 0 0 2px; }
+.pday-top .gear { font-size: 22px; flex-shrink: 0; width: 44px; height: 44px; }
+.popts { gap: 10px; border-color: var(--accent); }
+.plist3 { gap: 8px; }
+.prow2 { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 10px 10px 2px; background: var(--surface); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; }
+.pr-top { display: flex; align-items: center; gap: 4px; }
+.pr-top .handle { width: 34px; height: 44px; flex-shrink: 0; }
+.pr-name { flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; display: flex; flex-direction: column; padding: 2px 0; }
+.pr-name b { font-weight: 600; font-size: 15px; }
+.pr-name small { font-size: 12px; color: var(--muted); }
+.pr-name small.bf { color: var(--accent-2); }
+.pr-x { min-width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--sunk); color: var(--accent); font-size: 15px; font-weight: 700; flex-shrink: 0; padding: 0 8px; }
+.pr-bot { display: flex; align-items: center; gap: 8px; padding-left: 38px; flex-wrap: wrap; }
+.pr-bot .step { background: var(--bg); }
+.pr-bot .step button { width: 36px; height: 40px; }
+.pr-x2 { color: var(--muted); font-size: 13px; }
+.pr-reps { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--sunk); font-weight: 600; font-size: 14px; color: var(--fg); }
+.pr-reps select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pr-reps:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pr-sw { margin-left: auto; min-height: 40px; border: 0; border-radius: 10px; background: var(--sunk); color: var(--fg); font-size: 13px; font-weight: 600; padding: 0 12px; }
+.pwd.droptarget { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.plist3.compose { background: transparent; border: 0; box-shadow: none; padding: 0; }
 /* ===== nouveautés ===== */
 #news { z-index: 60; }
 .news h3 { font-size: 22px; }
@@ -1587,32 +1610,51 @@ function wkSelect(w, aria) {
     ${others.length ? `<optgroup label="⇄ Déplacer ici (échange les jours)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
   </select>`;
 }
+let pOpts = false;         // menu ⋯ de la séance ouvert sur place
+const REPS_CHOICES = ["5-8", "6-10", "8-12", "10-15", "12-20"];
 function viewProgramme() {
   const d = progDay();
-  if (progEdit && d && !proposal) {
-    const days = cycleOrder();
-    return `<div class="pedit-head"><div><p class="sub">Mode modification</p><h2>${esc(d.label)} · ${esc(d.title)}</h2></div><button class="primary" id="p-done">✓ Terminé</button></div>
-    <nav class="tabs" style="--n:${days.length}" role="tablist">${days.map(x => `<button class="tab" role="tab" aria-selected="${d.id === x.id}" data-pday="${x.id}"><b>${esc(days.length > 3 ? x.label.slice(0, 3) : x.label)}</b><span>${esc(x.title)}</span></button>`).join("")}</nav>
-    ${composeHtml(d)}
-    <div class="savebar" id="savebar"><span class="savestate" id="savestate">Enregistré automatiquement</span><button class="primary" id="psave">💾 Sauvegarder</button></div>`;
-  }
   const days = prog().days, tw = new Date().getDay();
   const week = WD_ORDER.map(w => { const x = days.find(y => dayWd(y) === w); const isT = w === tw; const ab = WD_LABELS[w].slice(0, 3);
     return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}"><span>${ab}</span><i></i></button>`
       : `<label class="pwd ${isT ? "today" : ""}"><span>${ab}</span><small>repos</small>${wkSelect(w, `${WD_LABELS[w]} : repos. Ajouter une séance`)}</label>`; }).join("");
   const sets = d ? d.ex.reduce((u, x) => u + Number(x.sets || 0), 0) : 0;
   const wd = d ? dayWd(d) : null;
+  const rows = d ? d.ex.map((ex, i) => { const lib = libFind(ex.name);
+    const reps = REPS_CHOICES.includes(ex.reps) ? REPS_CHOICES : [ex.reps, ...REPS_CHOICES];
+    return `<div class="crow prow2" data-idx="${i}" data-ex="${ex.id}">
+      <div class="pr-top">
+        <button class="handle" aria-label="Glisser ${esc(ex.name)} pour changer l'ordre ou le déplacer sur un autre jour">⠿</button>
+        <button class="pr-name" data-fiche="${ex.id}"><b>${esc(ex.name)}</b><small class="${lib?.bf ? "bf" : ""}">${esc(MUSCLES[ex.muscle] || "")}${lib?.bf ? " · Basic-Fit" : ""} · repos ${fmtRest(optimalRest(ex))}</small></button>
+        <button class="pr-x" data-rmex="${ex.id}" aria-label="Retirer ${esc(ex.name)}">✕</button>
+      </div>
+      <div class="pr-bot">
+        <div class="step"><button data-rmset="${ex.id}" aria-label="Une série de moins" ${ex.sets <= 1 ? "disabled" : ""}>−</button><span aria-label="séries">${ex.sets}</span><button data-addset="${ex.id}" aria-label="Une série de plus">+</button></div>
+        <span class="pr-x2">×</span>
+        <label class="pr-reps"><span>${esc(ex.reps)} ▾</span><select data-repsex="${ex.id}" aria-label="Reps de ${esc(ex.name)}">${reps.map(r => `<option value="${esc(r)}" ${r === ex.reps ? "selected" : ""}>${esc(r)} reps</option>`).join("")}</select></label>
+        <button class="pr-sw" data-pickreplace="${ex.id}">⇄ Remplacer</button>
+      </div>
+    </div>`; }).join("") : "";
   return `${proposal ? proposalHtml() : ""}
   <section class="card"><div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
     <div class="pweek">${week}</div>
     <p class="hint">Touche un jour de séance pour la voir, un jour de repos pour en ajouter une.</p>
     ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}</section>
-  ${d ? `<div class="pday-top"><div><p class="sub">${esc(d.label)}</p><h2>${esc(d.title)}</h2><p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p></div>
-      <button class="ghost" id="p-edit">✎ Modifier</button></div>
-    <section class="card plist2">${d.ex.length ? d.ex.map((x, i) => `<button class="prow" data-fiche="${x.id}"><span class="pn">${i + 1}</span><span class="pnm">${esc(x.name)}${libFind(x.name)?.bf ? ` <small class="bf">Basic-Fit</small>` : ""}</span><span class="psr">${x.sets} × ${esc(x.reps)}</span></button>`).join("")
-      : `<p class="sub">Pas encore d'exercice.</p><button class="primary" id="p-edit">✎ Ajouter des exercices</button>`}</section>
-    <p class="hint" style="text-align:center">Touche un exercice pour sa fiche. Tout le reste est dans « Modifier ».</p>
-    ${wd != null ? `<label class="ghost pwopt">⇄ Déplacer, remplacer ou retirer${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}` : ""}
+  ${d ? `<div class="pday-top"><div style="min-width:0;flex:1"><p class="sub">${esc(d.label)} · touche le nom pour le changer</p>
+      <input class="ptitle" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
+      <p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p></div>
+      <button class="gear" id="p-opts" aria-expanded="${pOpts}" aria-label="Options de la séance">⋯</button></div>
+    ${pOpts ? `<section class="card popts">
+      <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance"><option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
+      ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
+      ${wd != null ? `<label class="ghost pwopt">⇄ Déplacer, remplacer ou retirer cette séance${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}
+      <p class="hint">Pour copier cette séance un autre jour : touche ce jour de repos dans « Ma semaine », puis « Refaire une de mes séances ».</p>
+    </section>` : ""}
+    <section class="compose plist3" id="compose">${rows || `<p class="sub">Pas encore d'exercice dans cette séance.</p>`}
+      <button class="addbig" id="addex-day">+ Ajouter un exercice</button>
+      ${suggestFor(d).length ? `<div class="quick"><span class="hint">Ajout rapide :</span>${suggestFor(d).map(x => `<button class="chip" data-quickadd="${LIBRARY.indexOf(x)}">+ ${esc(x.n)}</button>`).join("")}</div>` : ""}
+    </section>
+    <p class="hint" style="text-align:center">Enregistré automatiquement · touche un exercice pour sa fiche · glisse ⠿ pour l'ordre, ou sur un jour en haut pour l'y déplacer</p>` : ""}
   ${!proposal ? `<button class="ghost" id="recalc">✨ Me proposer un programme complet (${days.length} séance${days.length > 1 ? "s" : ""})</button>` : ""}`;
 }
 
@@ -1660,6 +1702,7 @@ function openFiche(id) {
       <div><span>Record</span><b style="color:var(--p15)">${fmtB(best)}</b></div></div>
       ${times > 1 ? `<button class="ghost" id="fiche-curve" data-ex="${esc(norm(ex.name))}">Voir la courbe de progression</button>` : ""}</section>
     <section class="card"><p class="label">Bien le faire</p><ul class="rules">${tipsFor(ex.name, ex.muscle, q).map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>
+    ${tab === "programme" && prog().days.length > 1 ? `<section class="card"><p class="label">Copier dans une autre séance</p><div class="chips" style="flex-wrap:wrap;-webkit-mask-image:none;mask-image:none">${prog().days.filter(x => x.id !== editDayId()).map(o => `<button class="chip" data-copyto="${ex.id}|${o.id}">${esc(o.label)} · ${esc(o.title)}</button>`).join("")}</div></section>` : ""}
     <button class="primary" data-pickreplace="${ex.id}">⇄ Remplacer l'exercice</button>
   </div>`;
   el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
@@ -2067,7 +2110,7 @@ document.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   const row = h.closest(".crow"); const rows = $$("#compose .crow");
   drag = { row, rows, from: +row.dataset.idx, to: +row.dataset.idx, y0: e.clientY, rects: rows.map(r => r.getBoundingClientRect()),
-    tabs: $$(".tab").map(t => ({ el: t, id: t.dataset.pday || t.dataset.day, r: t.getBoundingClientRect() })).filter(t => t.id), day: null, pid: e.pointerId };
+    tabs: $$(".tab, .pwd[data-pday]").map(t => ({ el: t, id: t.dataset.pday || t.dataset.day, r: t.getBoundingClientRect() })).filter(t => t.id), day: null, pid: e.pointerId };
   row.classList.add("dragging");
   try { h.setPointerCapture(e.pointerId); } catch (err) {}
 });
@@ -2090,7 +2133,7 @@ async function endDrag(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
   const { from, to, day, rows } = drag; const exId = drag.row.dataset.ex;
   rows.forEach(r => { r.style.transform = ""; r.classList.remove("dragging"); });
-  $$(".tab.droptarget").forEach(t => t.classList.remove("droptarget"));
+  $$(".droptarget").forEach(t => t.classList.remove("droptarget"));
   drag = null;
   const dId = editDayId();
   if (day) { await moveExToDay(dId, exId, day); return; }
@@ -2204,11 +2247,13 @@ document.addEventListener("click", async (e) => {
     else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
     render(); return; }
   if (ds.fiche) { openFiche(ds.fiche); return; }
+  if (t.id === "p-opts") { pOpts = !pOpts; render(); return; }
   if (t.id === "p-edit") { progEdit = true; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "p-done") { const ae = document.activeElement; if (ae?.id === "day-title") ae.blur(); progEdit = false; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "fiche-close") { closeFiche(); return; }
   if (t.id === "fiche-curve") { closeFiche(); progEx = ds.ex; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (ds.pickreplace && !$("#fiche").hidden) closeFiche(true);
+  if (ds.copyto && !$("#fiche").hidden) closeFiche();
   if (t.id === "home-go") { goToNext(); doneSets.clear(); tab = "seance"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "home-force") { const k = t.dataset.ex; if (k) progEx = k; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "st-close") { closeSettings(); return; }
@@ -2290,7 +2335,7 @@ document.addEventListener("click", async (e) => {
   if (ds.hv) { histView = ds.hv; render(); return; }
   if (ds.mesk) { mesK = ds.mesk; render(); return; }
   if (ds.share) { const [day, date] = ds.share.split("|"); shareSession(sessions.find(s => s.day === day && s.date === date)); return; }
-  if (ds.pday) { progDayId = ds.pday; addingDay = false; proposal = null; moreOpen = null; render(); return; }
+  if (ds.pday) { progDayId = ds.pday; addingDay = false; proposal = null; moreOpen = null; pOpts = false; render(); return; }
   if (ds.paddtab) { addingDay = true; proposal = null; moreOpen = null; render(); return; }
   if (ds.calnav) { const [y, m] = calMonth.split("-").map(Number); const d = new Date(y, m - 1 + Number(ds.calnav), 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; render(); return; }
   if (ds.cal) {
@@ -2374,7 +2419,7 @@ document.addEventListener("click", async (e) => {
     if (kind === "reps") { const r = nextRange(ex.reps); await changeDay(dd.id, (x) => { const e = x.ex.find(e => e.id === ex.id); if (!e) return false; e.reps = r; }, `${ex.name} : passe en ${r} reps`); return; }
     return;
   }
-  if (t.id === "edit-day") { await flushAutosave(); progDayId = dayObj()?.id; addingDay = false; proposal = null; moreOpen = null; progEdit = true; tab = "programme"; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.id === "edit-day") { await flushAutosave(); progDayId = dayObj()?.id; addingDay = false; proposal = null; moreOpen = null; pOpts = false; tab = "programme"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "share-cur") { shareSession(sessions.find(s => s.day === dayObj()?.id && s.date === curDate)); return; }
   if (ds.more) { moreOpen = moreOpen === ds.more ? null : ds.more; render(); return; }
   const d = tab === "programme" ? progDay() : dayObj();
@@ -2488,6 +2533,7 @@ document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if
 document.addEventListener("change", async (e) => {
   const t = e.target;
   if (t.id === "imp-file" && t.files?.[0]) { try { $("#imp-txt").value = await t.files[0].text(); toast("Fichier chargé : appuie sur Importer"); } catch (err) { toast("Lecture du fichier impossible"); } return; }
+  if (t.dataset.repsex) { const id = t.dataset.repsex, r = t.value; await changeDay(editDayId(), (dd) => { const ex = dd.ex.find(e => e.id === id); if (!ex || ex.reps === r) return false; ex.reps = r; }); return; }
   if (t.id === "day-title") { const v = t.value.trim(); if (v) await changeDay(editDayId(), (dd) => { if (dd.title === v) return false; dd.title = v; }, "Séance renommée"); return; }
   if (t.dataset.wkday != null) {
     const wd = +t.dataset.wkday, v = t.value; const days = prog().days; const cur = days.find(x => dayWd(x) === wd);
@@ -2498,7 +2544,7 @@ document.addEventListener("change", async (e) => {
       else { const src = days.find(x => x.id === v.slice(7)); if (!src) return; const id = `d${uid()}`;
         nd = { ...clone(src), id, label: WD_LABELS[wd], ex: src.ex.map(x => ({ ...clone(x), id: `${id.slice(0, 2)}-${uid()}` })) }; }
       if (cur) { undoRm = clone(cur); days.splice(days.indexOf(cur), 1); }
-      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id; if (v === "__empty") progEdit = true;
+      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id; 
       render(); await persistCfg(`${nd.title} ajoutée le ${WD_LABELS[wd].toLowerCase()}${cur ? ` (à la place de ${cur.title})` : ""}`);
       if (v === "__empty") $("#compose")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -2626,7 +2672,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.4";
+const APP_VERSION = "2026-12-12.5";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2646,6 +2692,11 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.5", titre: "Programme : tout sur une seule page", items: [
+    ["📄", "Plus de mode « Modifier »", "Tout se règle directement sur la page de la séance, et c'est enregistré tout seul."],
+    ["🏋", "Chaque exercice, en clair", "Séries avec − / +, reps à choisir, « ⇄ Remplacer » et ✕ pour retirer. Glisse ⠿ pour changer l'ordre, ou sur un jour de la semaine pour y déplacer l'exercice."],
+    ["⋯", "Options de la séance", "Le bouton ⋯ à côté du nom ouvre sur place : changer de combinaison, déplacer, remplacer ou retirer la séance. Touche le nom pour le renommer."],
+    ["ℹ", "Fiche exercice enrichie", "Touche un exercice : conseils, perfs, courbe, et maintenant « Copier dans une autre séance »."] ] },
   { v: "2026-12-12.4", titre: "Programme : beaucoup plus simple", items: [
     ["📅", "Une séance à la fois", "En haut, tes 7 jours. Touche un jour de séance pour la voir : la liste des exercices avec séries × reps, et un résumé (exercices, séries, durée)."],
     ["✎", "Un seul bouton « Modifier »", "Séries, ordre, remplacements, combinaisons et ajouts sont tous dans « Modifier ». Touche « Terminé » quand c'est fini."],
