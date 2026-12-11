@@ -260,7 +260,7 @@ td .s.top { font-weight: 600; }
 .slist { display: grid; gap: 6px; }
 .sitem { display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--sunk); border: 0; border-radius: 9px; padding: 9px 12px; font-size: 14px; }
 .sitem small { color: var(--muted); }
-.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 600; font-size: 14px; z-index: 40; }
+.toast { z-index: 90 !important; position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 600; font-size: 14px; z-index: 40; }
 .rules { font-size: 14px; color: var(--muted); margin: 0; padding-left: 18px; }
 textarea { width: 100%; resize: vertical; min-height: 60px; }
 
@@ -423,8 +423,45 @@ body.kb .nav { display: none; }
 .pr-reps select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pr-reps:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pr-sw { margin-left: auto; min-height: 40px; border: 0; border-radius: 10px; background: var(--sunk); color: var(--fg); font-size: 13px; font-weight: 600; padding: 0 12px; }
+.pwd em { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: 10px; color: var(--accent-2); font-weight: 700; }
+.pwd.sel em { color: #fff; }
+.pwd[data-pday] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pwd.lifted { transform: scale(1.08); opacity: .55; }
+.dayghost { position: fixed; z-index: 70; transform: translate(-50%, -130%); pointer-events: none; background: var(--accent); color: #fff; font-family: var(--display); font-weight: 700; font-size: 16px; text-transform: uppercase; padding: 8px 12px; border-radius: 12px; box-shadow: var(--glow); white-space: nowrap; }
+.pmoved { font-size: 13px; color: var(--accent-2); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pwd.droptarget { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .plist3.compose { background: transparent; border: 0; box-shadow: none; padding: 0; }
+/* ===== iPhone : tailles qui s'adaptent à la largeur, rien ne déborde ===== */
+.tile b, .bilan-big b { white-space: nowrap; font-size: clamp(22px, 7.4vw, 30px); }
+.tile span { overflow-wrap: anywhere; }
+.home-title { font-size: clamp(28px, 9vw, 34px); overflow-wrap: anywhere; }
+.home-go { font-size: clamp(18px, 5.6vw, 22px); padding: 0 10px; }
+.home-big { font-size: clamp(22px, 7vw, 26px); }
+.ptitle { font-size: clamp(22px, 7.2vw, 28px) !important; }
+.pday-top h2 { font-size: clamp(22px, 7.2vw, 28px); }
+.pr-name b, .pnm { overflow-wrap: anywhere; }
+.nav button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dayghost { max-width: 70vw; overflow: hidden; text-overflow: ellipsis; }
+.dsum b { font-size: clamp(16px, 5.2vw, 21px); }
+.dsum div { min-width: 0; }
+@media (max-width: 374px) {
+  body { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .nav button { font-size: 11px; }
+  .nav button svg { padding: 4px 10px; }
+  .card { padding: 13px; }
+  .pweek { gap: 3px; }
+  .pwd { min-height: 54px; }
+  .pwd small { font-size: 9px; }
+  .pr-bot { padding-left: 0; }
+  .pr-bot .step button { width: 32px; }
+  .tiles { gap: 6px; }
+  .tile { padding: 10px; }
+  .home-hero { padding: 15px; }
+  .sets { grid-template-columns: 22px 1fr 1fr 44px; gap: 6px; }
+  h1 { font-size: 26px; }
+}
+/* chrono de repos affiché : la page laisse la place pour que rien ne passe dessous */
+body:has(#timer:not([hidden])) { padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
 /* ===== nouveautés ===== */
 #news { z-index: 60; }
 .news h3 { font-size: 22px; }
@@ -1025,35 +1062,6 @@ function suggestFor(d, n = 3) {
 }
 
 const dayMinutes = (d) => 8 + Math.round(d.ex.reduce((u, x) => u + Number(x.sets || 0) * (40 + optimalRest(x)), 0) / 60);
-function daySummary(d) {
-  const sets = d.ex.reduce((u, x) => u + Number(x.sets || 0), 0); const m = {};
-  d.ex.forEach(x => m[x.muscle] = (m[x.muscle] || 0) + Number(x.sets || 0));
-  return `<div class="dsum"><div><b>${d.ex.length}</b><span>exercice${d.ex.length > 1 ? "s" : ""}</span></div><div><b>${sets}</b><span>séries</span></div><div><b>~${dayMinutes(d)}</b><span>minutes</span></div></div>
-    ${Object.keys(m).length ? `<div class="dmus">${Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(MUSCLES[k] || k)} <b>${n}</b></span>`).join("")}</div>` : ""}`;
-}
-function composeHtml(d) {
-  const others = prog().days.filter(x => x.id !== d.id);
-  return `<section class="compose" id="compose">
-    <input class="titlein" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
-    ${daySummary(d)}
-    <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance">
-      <option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
-    ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
-    <p class="hint">Touche un exercice pour voir sa fiche ou le remplacer · glisse ⠿ pour l'ordre, ou sur un jour en haut pour l'y déplacer.</p>
-    ${d.ex.map((ex, i) => `<div class="crow" data-idx="${i}" data-ex="${ex.id}">
-      <button class="handle" aria-label="Glisser ${esc(ex.name)}">⠿</button>
-      <button class="cname" data-fiche="${ex.id}"><b>${esc(ex.name)}</b><small>${esc(MUSCLES[ex.muscle] || "")} · ${esc(ex.reps)} reps · repos ${fmtRest(optimalRest(ex))}</small></button>
-      <div class="step"><button data-rmset="${ex.id}" aria-label="Une série de moins" ${ex.sets <= 1 ? "disabled" : ""}>−</button><span aria-label="séries">${ex.sets}</span><button data-addset="${ex.id}" aria-label="Une série de plus">+</button></div>
-      <button class="more" data-more="${ex.id}" aria-expanded="${moreOpen === ex.id}" aria-label="Plus d'options">⋯</button>
-      ${moreOpen === ex.id ? `<div class="opts">
-        <div class="optrow"><span>Reps</span>${["5-8", "6-10", "8-12", "10-15", "12-20"].map(r => `<button class="chip" data-setreps="${ex.id}|${r}" aria-pressed="${ex.reps === r}">${r}</button>`).join("")}</div>
-        ${others.length ? `<div class="optrow"><span>Copier</span>${others.map(o => `<button class="chip" data-copyto="${ex.id}|${o.id}">${esc(o.label)}</button>`).join("")}</div>` : ""}
-        <div class="optrow"><button class="chip rm" data-rmex="${ex.id}">Retirer l'exercice</button></div></div>` : ""}
-    </div>`).join("")}
-    <button class="addbig" id="addex-day">+ Ajouter un exercice</button>
-    ${suggestFor(d).length ? `<div class="quick"><span class="hint">Ajout rapide :</span>${suggestFor(d).map(x => `<button class="chip" data-quickadd="${LIBRARY.indexOf(x)}">+ ${esc(x.n)}</button>`).join("")}</div>` : ""}
-  </section>`;
-}
 
 function seanceStatus(d, existing) {
   if (existing?.done) return `<span class="st done">✓ Terminée</span> Tu peux encore corriger.`;
@@ -1309,8 +1317,8 @@ function viewHistorique() {
 
 const GOAL_DATE = "2027-06-21";
 document.addEventListener("change", (e) => {
-  if (e.target.id !== "home-postdate" || !e.target.value) return;
-  const d = prog().days.find(x => x.id === nextToDo()); if (!d) return;
+  if ((e.target.id !== "home-postdate" && e.target.id !== "p-postdate") || !e.target.value) return;
+  const d = e.target.id === "p-postdate" ? prog().days.find(x => x.id === e.target.dataset.day) : prog().days.find(x => x.id === nextToDo()); if (!d) return;
   const iso = e.target.value; if (iso <= today()) return;
   postponed[d.id] = { to: iso, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(iso)}`); render();
 });
@@ -1365,7 +1373,7 @@ function viewAccueil() {
   <section class="home-hero">
     <div class="home-row"><div><p class="home-k">${doneToday ? "Séance suivante" : esc(when)}</p><p class="home-big">${ex.length} exercice${ex.length > 1 ? "s" : ""} · ~${min} min</p></div>${nBf ? `<span class="home-badge">Basic-Fit</span>` : ""}</div>
     <p class="home-list">${ex.map(x => esc(x.name)).join(" · ") || "Pas encore d'exercice dans cette séance."}</p>
-    <button class="home-go" id="home-go">${inProg ? "Reprendre la séance" : due > t && !doneToday ? "La faire maintenant" : "Démarrer la séance"}</button>
+    <button class="home-go" id="home-go">${inProg ? "Reprendre la séance" : due > t && !doneToday ? "Faire maintenant" : "Démarrer la séance"}</button>
   </section>
   ${doneToday || inProg ? "" : `<section class="card home-move"><div class="top"><p class="label">Décaler cette séance</p>${pp ? `<button class="mini" data-post="cancel">Annuler le décalage</button>` : ""}</div>
     <div class="chips">${[1, 2].map(n => { const iso = addDays(t, n); return `<button class="chip" data-post="${iso}" aria-pressed="${pp?.to === iso}">${n === 1 ? "Demain" : "Après-demain"} <small>${fmtDate(iso)}</small></button>`; }).join("")}
@@ -1577,27 +1585,6 @@ function calcTools() {
 /* ---------- Programme : un seul éditeur, enregistré tout de suite ---------- */
 const progDay = () => prog().days.find(d => d.id === progDayId) || byNext(prog().days)[0] || prog().days[0];
 const editDayId = () => (tab === "programme" ? progDay() : dayObj())?.id;
-function weekHtml() {
-  const days = prog().days;
-  return `<section class="card">
-    <div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
-    <div class="wkgrid">${WD_ORDER.map(w => { const d = days.find(x => dayWd(x) === w);
-      const others = days.filter(x => x !== d);
-      const isT = w === new Date().getDay();
-      return `<label class="wkcell ${d ? "on" : ""} ${isT ? "today" : ""}"><small>${WD_LABELS[w].slice(0, 3)}${isT ? " · auj." : ""}</small><b>${d ? esc(d.title) : "Repos"}</b>${d ? `<i>${d.ex.length} exo${d.ex.length > 1 ? "s" : ""} · ~${dayMinutes(d)} min</i>` : `<i>＋ ajouter</i>`}<select data-wkday="${w}" aria-label="Séance du ${WD_LABELS[w].toLowerCase()} : ${d ? esc(d.title) : "repos"}. Changer">
-        <option value="" ${d ? "" : "selected"}>Repos</option>
-        ${d ? `<option value="${d.id}" selected>${esc(d.title)}</option>` : ""}
-        <optgroup label="＋ Ajouter une séance">${Object.keys(TEMPLATES).map(k => `<option value="__tpl:${k}">${esc(TEMPLATES[k].title)}</option>`).join("")}
-          <option value="__empty">Séance vide (je choisis les exercices)</option>
-          <option value="__new">✨ Laisser l'app me conseiller</option></optgroup>
-        ${days.length ? `<optgroup label="⧉ Refaire une de mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
-        ${others.length ? `<optgroup label="⇄ Déplacer ici (échange les jours)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
-      </select></label>`; }).join("")}</div>
-    <p class="hint">Touche un jour pour ajouter une séance, refaire une séance que tu as déjà (copie) ou en déplacer une (les deux jours échangent).</p>
-    ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}
-  </section>`;
-}
-let progEdit = false;      // Programme : false = lecture simple, true = mode « Modifier »
 function wkSelect(w, aria) {
   const days = prog().days; const d = days.find(x => dayWd(x) === w); const others = days.filter(x => x !== d);
   return `<select data-wkday="${w}" aria-label="${esc(aria)}">
@@ -1607,7 +1594,7 @@ function wkSelect(w, aria) {
       <option value="__empty">Séance vide (je choisis les exercices)</option>
       <option value="__new">✨ Laisser l'app me conseiller</option></optgroup>
     ${days.length ? `<optgroup label="⧉ Refaire une de mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
-    ${others.length ? `<optgroup label="⇄ Déplacer ici (échange les jours)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
+    ${others.length ? `<optgroup label="⇄ Échanger avec (pour de bon)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
   </select>`;
 }
 let pOpts = false;         // menu ⋯ de la séance ouvert sur place
@@ -1616,10 +1603,12 @@ function viewProgramme() {
   const d = progDay();
   const days = prog().days, tw = new Date().getDay();
   const week = WD_ORDER.map(w => { const x = days.find(y => dayWd(y) === w); const isT = w === tw; const ab = WD_LABELS[w].slice(0, 3);
-    return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}"><span>${ab}</span><i></i></button>`
-      : `<label class="pwd ${isT ? "today" : ""}"><span>${ab}</span><small>repos</small>${wkSelect(w, `${WD_LABELS[w]} : repos. Ajouter une séance`)}</label>`; }).join("");
+    const pp = x ? postFor(x.id) : null;
+    return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" data-wd="${w}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}${pp ? `, décalée à ${esc(whenTxt(pp.to))} cette fois` : ""}. Appui long puis glisse pour changer de jour"><span>${ab}</span><i></i>${pp ? `<em>↔</em>` : ""}</button>`
+      : `<label class="pwd ${isT ? "today" : ""}" data-wd="${w}"><span>${ab}</span><small>repos</small>${wkSelect(w, `${WD_LABELS[w]} : repos. Ajouter une séance`)}</label>`; }).join("");
   const sets = d ? d.ex.reduce((u, x) => u + Number(x.sets || 0), 0) : 0;
   const wd = d ? dayWd(d) : null;
+  const dpp = d ? postFor(d.id) : null, base = d ? plannedDate(d) : null;
   const rows = d ? d.ex.map((ex, i) => { const lib = libFind(ex.name);
     const reps = REPS_CHOICES.includes(ex.reps) ? REPS_CHOICES : [ex.reps, ...REPS_CHOICES];
     return `<div class="crow prow2" data-idx="${i}" data-ex="${ex.id}">
@@ -1638,16 +1627,21 @@ function viewProgramme() {
   return `${proposal ? proposalHtml() : ""}
   <section class="card"><div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
     <div class="pweek">${week}</div>
-    <p class="hint">Touche un jour de séance pour la voir, un jour de repos pour en ajouter une.</p>
+    <p class="hint">Touche un jour pour voir sa séance (ou en ajouter une). <b>Appui long puis glisse</b> une séance sur un autre jour pour la changer de jour pour de bon.</p>
     ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}</section>
   ${d ? `<div class="pday-top"><div style="min-width:0;flex:1"><p class="sub">${esc(d.label)} · touche le nom pour le changer</p>
       <input class="ptitle" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
-      <p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p></div>
+      <p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p>
+      ${dpp ? `<p class="pmoved">↔ Décalée à ${esc(whenTxt(dpp.to))}, juste cette fois <button class="mini" data-postday="${d.id}|cancel">Annuler</button></p>` : ""}</div>
       <button class="gear" id="p-opts" aria-expanded="${pOpts}" aria-label="Options de la séance">⋯</button></div>
     ${pOpts ? `<section class="card popts">
+      <div class="stack" style="gap:6px"><p class="label">↔ Décaler juste cette fois</p>
+        <div class="chips" style="flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:0">${[1, 2].map(n => { const iso = addDays(base, n); return iso <= today() ? "" : `<button class="chip" data-postday="${d.id}|${iso}" aria-pressed="${dpp?.to === iso}">${n === 1 ? "+1 jour" : "+2 jours"} <small>${esc(dateLabel(iso))}</small></button>`; }).join("")}
+          <label class="chip home-pick">Autre jour<input type="date" id="p-postdate" data-day="${d.id}" min="${addDays(today(), 1)}" max="${addDays(today(), 13)}" value="${dpp ? dpp.to : ""}" aria-label="Choisir le jour, juste pour cette fois"></label></div>
+        <p class="hint">Prévue ${esc(whenTxt(base))}. Ton programme ne change pas : la semaine d'après, elle revient à son jour habituel.</p></div>
       <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance"><option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
       ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
-      ${wd != null ? `<label class="ghost pwopt">⇄ Déplacer, remplacer ou retirer cette séance${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}
+      ${wd != null ? `<label class="ghost pwopt">Remplacer ou retirer cette séance${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}
       <p class="hint">Pour copier cette séance un autre jour : touche ce jour de repos dans « Ma semaine », puis « Refaire une de mes séances ».</p>
     </section>` : ""}
     <section class="compose plist3" id="compose">${rows || `<p class="sub">Pas encore d'exercice dans cette séance.</p>`}
@@ -2142,6 +2136,52 @@ async function endDrag(e) {
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
+
+/* ---------- changer le jour d'une séance pour de bon : appui long sur le jour, puis glisser ---------- */
+let dayDrag = null, dayDragDone = false;
+async function moveDayTo(dayId, wd) {
+  const days = prog().days; const day = days.find(x => x.id === dayId); if (!day || dayWd(day) === wd) return;
+  const cur = days.find(x => dayWd(x) === wd);
+  if (cur) cur.label = day.label;
+  day.label = WD_LABELS[wd]; sortDays(days); proposal = null; progDayId = day.id;
+  if (postponed[day.id]) { delete postponed[day.id]; savePost(); }
+  if (cur && postponed[cur.id]) { delete postponed[cur.id]; savePost(); }
+  render(); await persistCfg(cur ? `${day.title} ⇄ ${cur.title} (pour de bon)` : `${day.title} → ${WD_LABELS[wd].toLowerCase()} (pour de bon)`);
+}
+document.addEventListener("pointerdown", (e) => {
+  const c = e.target.closest(".pwd[data-pday]"); if (!c || tab !== "programme") return;
+  dayDrag = { el: c, id: c.dataset.pday, wd: +c.dataset.wd, x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false, target: null, ghost: null };
+  dayDrag.t = setTimeout(() => {
+    if (!dayDrag) return; dayDrag.on = true; c.classList.add("lifted");
+    try { c.setPointerCapture(dayDrag.pid); } catch (err) {}
+    try { navigator.vibrate?.(15); } catch (err) {}
+    const g = document.createElement("div"); g.className = "dayghost"; g.textContent = prog().days.find(x => x.id === dayDrag.id)?.title || ""; document.body.appendChild(g); dayDrag.ghost = g;
+    g.style.left = dayDrag.x0 + "px"; g.style.top = dayDrag.y0 + "px";
+  }, 320);
+});
+document.addEventListener("pointermove", (e) => {
+  if (!dayDrag || e.pointerId !== dayDrag.pid) return;
+  if (!dayDrag.on) { if (Math.abs(e.clientX - dayDrag.x0) + Math.abs(e.clientY - dayDrag.y0) > 10) { clearTimeout(dayDrag.t); dayDrag = null; } return; }
+  e.preventDefault();
+  dayDrag.ghost.style.left = e.clientX + "px"; dayDrag.ghost.style.top = e.clientY + "px";
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".pwd[data-wd]");
+  $$(".pwd.droptarget").forEach(x => x !== el && x.classList.remove("droptarget"));
+  dayDrag.target = el && +el.dataset.wd !== dayDrag.wd ? el : null;
+  if (dayDrag.target) dayDrag.target.classList.add("droptarget");
+}, { passive: false });
+async function endDayDrag(e) {
+  if (!dayDrag || (e && e.pointerId !== dayDrag.pid)) return;
+  const dd = dayDrag; dayDrag = null; clearTimeout(dd.t);
+  if (!dd.on) return;
+  dd.ghost?.remove(); dd.el.classList.remove("lifted"); $$(".pwd.droptarget").forEach(x => x.classList.remove("droptarget"));
+  dayDragDone = true; setTimeout(() => { dayDragDone = false; }, 400);
+  if (dd.target) await moveDayTo(dd.id, +dd.target.dataset.wd);
+  else toast("Lâche la séance sur un autre jour pour la déplacer");
+}
+document.addEventListener("pointerup", endDayDrag);
+document.addEventListener("pointercancel", endDayDrag);
+document.addEventListener("contextmenu", (e) => { if (e.target.closest?.(".pwd[data-pday]")) e.preventDefault(); });
+
 /* ================= export / import ================= */
 /* rappel de sauvegarde : version GitHub seulement (dans Claude, les données sont déjà en ligne) */
 const BK_DAYS = 7;
@@ -2247,9 +2287,12 @@ document.addEventListener("click", async (e) => {
     else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
     render(); return; }
   if (ds.fiche) { openFiche(ds.fiche); return; }
+  if (ds.postday) { const [id, v] = ds.postday.split("|"); const d = prog().days.find(x => x.id === id); if (!d) return;
+    if (v === "cancel") { delete postponed[id]; savePost(); toast("Décalage annulé"); }
+    else { postponed[id] = { to: v, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(v)}, juste cette fois`); }
+    render(); return; }
+  if (dayDragDone) { dayDragDone = false; if (ds.pday) return; }
   if (t.id === "p-opts") { pOpts = !pOpts; render(); return; }
-  if (t.id === "p-edit") { progEdit = true; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
-  if (t.id === "p-done") { const ae = document.activeElement; if (ae?.id === "day-title") ae.blur(); progEdit = false; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "fiche-close") { closeFiche(); return; }
   if (t.id === "fiche-curve") { closeFiche(); progEx = ds.ex; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (ds.pickreplace && !$("#fiche").hidden) closeFiche(true);
@@ -2351,7 +2394,7 @@ document.addEventListener("click", async (e) => {
   }
 
   if (ds.tab) {
-    if (ds.tab === "programme" && tab !== "programme") { progDayId = curDayId(); addingDay = false; proposal = null; moreOpen = null; progEdit = false; }
+    if (ds.tab === "programme" && tab !== "programme") { progDayId = curDayId(); addingDay = false; proposal = null; moreOpen = null; pOpts = false; }
     tab = ds.tab; render(); window.scrollTo({ top: 0 }); return;
   }
   if (ds.day) { manualNav = true; curDayByProg[cfg.active] = ds.day; render(); return; }
@@ -2672,7 +2715,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.5";
+const APP_VERSION = "2026-12-12.6";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2684,7 +2727,7 @@ async function checkUpdate() {
     const go = async () => { await flushAutosave(); location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); };
     if (!hasTyped() && !picker && !drag && !settingsOpen && $("#bilan").hidden && $("#timer").hidden) { go(); return; }   // rien en cours : on recharge tout de suite
     let b = $("#upd");
-    if (!b) { b = document.createElement("button"); b.id = "upd"; b.className = "toast"; b.style.border = "0"; b.textContent = "Nouvelle version · touche pour mettre à jour"; document.body.appendChild(b); b.onclick = go; }
+    if (!b) { b = document.createElement("button"); b.id = "upd"; b.className = "toast"; b.style.border = "0"; b.style.top = "calc(64px + env(safe-area-inset-top, 0px))"; b.textContent = "Nouvelle version · touche pour mettre à jour"; document.body.appendChild(b); b.onclick = go; }
   } catch (e) {} finally { updChecking = false; }
 }
 
@@ -2692,19 +2735,19 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.6", titre: "Changer le jour d'une séance", items: [
+    ["👆", "Pour de bon : glisse le jour", "Dans Programme, fais un appui long sur un jour de séance puis glisse-le sur un autre jour. Si ce jour a déjà une séance, les deux s'échangent."],
+    ["↔", "Juste cette fois : le menu ⋯", "Le bouton ⋯ de la séance propose « +1 jour », « +2 jours » ou « Autre jour ». Ton programme ne change pas, et la séance revient à son jour habituel la semaine d'après."],
+    ["🛠", "Corrections", "Les messages de confirmation s'affichent maintenant aussi par-dessus les fenêtres (fiche, réglages, choix d'exercice). Le bandeau de mise à jour ne cache plus ces messages. Les anciens boutons qui ne servaient plus ont été retirés. Quand le chrono de repos est affiché, rien ne passe plus dessous."],
+    ["📱", "Adapté à tous les iPhone", "Du petit iPhone SE aux grands modèles : les textes, chiffres et boutons s'ajustent à la largeur de l'écran, sans rien de coupé ni qui déborde."] ] },
   { v: "2026-12-12.5", titre: "Programme : tout sur une seule page", items: [
     ["📄", "Plus de mode « Modifier »", "Tout se règle directement sur la page de la séance, et c'est enregistré tout seul."],
     ["🏋", "Chaque exercice, en clair", "Séries avec − / +, reps à choisir, « ⇄ Remplacer » et ✕ pour retirer. Glisse ⠿ pour changer l'ordre, ou sur un jour de la semaine pour y déplacer l'exercice."],
-    ["⋯", "Options de la séance", "Le bouton ⋯ à côté du nom ouvre sur place : changer de combinaison, déplacer, remplacer ou retirer la séance. Touche le nom pour le renommer."],
+    ["⋯", "Options de la séance", "Le bouton ⋯ à côté du nom ouvre sur place : décaler juste cette fois, changer de combinaison, remplacer ou retirer la séance. Touche le nom pour le renommer."],
     ["ℹ", "Fiche exercice enrichie", "Touche un exercice : conseils, perfs, courbe, et maintenant « Copier dans une autre séance »."] ] },
-  { v: "2026-12-12.4", titre: "Programme : beaucoup plus simple", items: [
-    ["📅", "Une séance à la fois", "En haut, tes 7 jours. Touche un jour de séance pour la voir : la liste des exercices avec séries × reps, et un résumé (exercices, séries, durée)."],
-    ["✎", "Un seul bouton « Modifier »", "Séries, ordre, remplacements, combinaisons et ajouts sont tous dans « Modifier ». Touche « Terminé » quand c'est fini."],
-    ["＋", "Ajouter ou déplacer une séance", "Touche un jour de repos pour ajouter une séance. Sous la séance, « Déplacer, remplacer ou retirer » regroupe le reste."] ] },
   { v: "2026-12-12.3", titre: "Un onglet Programme plus clair", items: [
-    ["📅", "Ta semaine en un coup d'œil", "Les 7 jours sont maintenant des cases avec la séance, le nombre d'exercices et la durée. Touche un jour pour ajouter, copier ou déplacer une séance."],
-    ["⏱", "Résumé de chaque séance", "En haut de la séance : exercices, séries, durée estimée et séries par muscle."],
-    ["ℹ", "Fiche exercice", "Touche le nom d'un exercice : muscles travaillés, conseils et réglages, ta dernière perf, ton record et ta courbe. Le bouton « Remplacer » est dans la fiche."] ] },
+    ["⏱", "Résumé de chaque séance", "Sous le nom de la séance : exercices, séries et durée estimée."],
+    ["ℹ", "Fiche exercice", "Touche le nom d'un exercice : muscles travaillés, conseils et réglages, ta dernière perf, ton record et ta courbe."] ] },
   { v: "2026-12-12.2", titre: "Accueil, séances décalées et machines Basic-Fit", items: [
     ["🏠", "Nouvel écran d'accueil", "Ta prochaine séance en grand, ta semaine, tes chiffres clés et ta courbe de progression. Le bouton « Démarrer la séance » t'emmène directement à la séance."],
     ["↔", "Décaler une séance", "Sous la carte de l'accueil : Demain, Après-demain ou Autre jour. Ton programme ne change pas, et tu peux annuler le décalage."],
@@ -2725,8 +2768,9 @@ function closeNews() { const el = $("#news"); el.hidden = true; el.innerHTML = "
 function showNewsIfUpdated() {
   let seen = ""; try { seen = localStorage.getItem("carnet-version-vue") || ""; } catch (e) {}
   if (seen === APP_VERSION) return;
-  const i = CHANGELOG.findIndex(e => e.v === seen);
-  openNews(i > 0 ? CHANGELOG.slice(0, i) : CHANGELOG.slice(0, 1));   // tout ce que tu n'as pas encore vu (au moins la dernière)
+  const vk = (v) => { const [d, n] = String(v).split("."); return d + String(n || 0).padStart(4, "0"); };
+  const unseen = seen ? CHANGELOG.filter(e => vk(e.v) > vk(seen)) : [];
+  openNews(unseen.length ? unseen : CHANGELOG.slice(0, 1));   // tout ce que tu n'as pas encore vu (au moins la dernière)
 }
 document.addEventListener("click", (e) => { const t = e.target.closest("button"); if (!t) return;
   if (t.id === "news-close" || t.id === "news-ok") closeNews();
