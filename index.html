@@ -375,6 +375,33 @@ body.kb .nav { display: none; }
 .fc-perf div { display: flex; justify-content: space-between; gap: 10px; background: var(--sunk); border-radius: 9px; padding: 9px 12px; font-size: 14px; }
 .fc-perf span { color: var(--muted); }
 .rules li { margin-bottom: 6px; }
+/* ===== programme simple (maquette D) ===== */
+.pweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.pwd { position: relative; border: 0; border-radius: 12px; min-height: 62px; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; cursor: pointer; overflow: hidden; }
+.pwd span { font-size: 12px; font-weight: 600; }
+.pwd small { font-size: 10px; }
+.pwd i { width: 8px; height: 8px; border-radius: 99px; background: var(--accent); }
+.pwd.on { background: var(--sunk); color: var(--fg); }
+.pwd.sel { background: var(--accent); color: #fff; box-shadow: var(--glow); }
+.pwd.sel i { background: #fff; }
+.pwd.today { box-shadow: 0 0 0 2px var(--fg) inset; }
+.pwd.sel.today { box-shadow: var(--glow), 0 0 0 2px #fff inset; }
+.pwd select, .pwopt select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pwd:focus-within, .pwopt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pday-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.pday-top h2 { font-size: 28px; line-height: 1; }
+.pday-top .ghost { min-height: 44px; flex-shrink: 0; font-weight: 600; }
+.plist2 { padding: 0; gap: 0; overflow: hidden; }
+.prow { border: 0; background: transparent; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; width: 100%; border-bottom: 1px solid var(--sunk); min-height: 52px; }
+.prow:last-child { border-bottom: 0; }
+.prow .pn { font-family: var(--display); font-size: 20px; color: var(--muted); width: 18px; flex-shrink: 0; }
+.prow .pnm { flex: 1; font-weight: 600; font-size: 15px; min-width: 0; }
+.prow .pnm .bf { color: var(--accent-2); font-size: 11px; font-weight: 600; }
+.prow .psr { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--accent); white-space: nowrap; }
+.pwopt { position: relative; display: block; text-align: center; color: var(--muted); font-weight: 600; min-height: 44px; padding: 11px 12px; }
+.pedit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pedit-head h2 { font-size: 22px; line-height: 1.05; }
+.pedit-head .primary { flex-shrink: 0; padding: 10px 16px; font-size: 18px; }
 /* ===== nouveautés ===== */
 #news { z-index: 60; }
 .news h3 { font-size: 22px; }
@@ -1547,18 +1574,53 @@ function weekHtml() {
     ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}
   </section>`;
 }
+let progEdit = false;      // Programme : false = lecture simple, true = mode « Modifier »
+function wkSelect(w, aria) {
+  const days = prog().days; const d = days.find(x => dayWd(x) === w); const others = days.filter(x => x !== d);
+  return `<select data-wkday="${w}" aria-label="${esc(aria)}">
+    <option value="" ${d ? "" : "selected"}>${d ? "Retirer (repos ce jour-là)" : "Repos"}</option>
+    ${d ? `<option value="${d.id}" selected>${esc(d.title)}</option>` : ""}
+    <optgroup label="＋ ${d ? "Remplacer par" : "Ajouter"} une séance">${Object.keys(TEMPLATES).map(k => `<option value="__tpl:${k}">${esc(TEMPLATES[k].title)}</option>`).join("")}
+      <option value="__empty">Séance vide (je choisis les exercices)</option>
+      <option value="__new">✨ Laisser l'app me conseiller</option></optgroup>
+    ${days.length ? `<optgroup label="⧉ Refaire une de mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
+    ${others.length ? `<optgroup label="⇄ Déplacer ici (échange les jours)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
+  </select>`;
+}
 function viewProgramme() {
   const d = progDay();
-  const days = cycleOrder();
-  return `${weekHtml()}
-  ${proposal ? proposalHtml() : ""}
-  ${!proposal && d ? `<nav class="tabs" style="--n:${days.length}" role="tablist">${days.map(x => `<button class="tab" role="tab" aria-selected="${d.id === x.id}" data-pday="${x.id}"><b>${esc(days.length > 3 ? x.label.slice(0, 3) : x.label)}</b><span>${esc(x.title)}</span></button>`).join("")}</nav>
-  ${composeHtml(d)}` : ""}
-  ${!proposal ? `<button class="ghost" id="recalc">✨ Me proposer un programme complet (${prog().days.length} séance${prog().days.length > 1 ? "s" : ""})</button>` : ""}
-  <div class="savebar" id="savebar"><span class="savestate" id="savestate">Enregistré automatiquement</span><button class="primary" id="psave">💾 Sauvegarder</button></div>`;
+  if (progEdit && d && !proposal) {
+    const days = cycleOrder();
+    return `<div class="pedit-head"><div><p class="sub">Mode modification</p><h2>${esc(d.label)} · ${esc(d.title)}</h2></div><button class="primary" id="p-done">✓ Terminé</button></div>
+    <nav class="tabs" style="--n:${days.length}" role="tablist">${days.map(x => `<button class="tab" role="tab" aria-selected="${d.id === x.id}" data-pday="${x.id}"><b>${esc(days.length > 3 ? x.label.slice(0, 3) : x.label)}</b><span>${esc(x.title)}</span></button>`).join("")}</nav>
+    ${composeHtml(d)}
+    <div class="savebar" id="savebar"><span class="savestate" id="savestate">Enregistré automatiquement</span><button class="primary" id="psave">💾 Sauvegarder</button></div>`;
+  }
+  const days = prog().days, tw = new Date().getDay();
+  const week = WD_ORDER.map(w => { const x = days.find(y => dayWd(y) === w); const isT = w === tw; const ab = WD_LABELS[w].slice(0, 3);
+    return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}"><span>${ab}</span><i></i></button>`
+      : `<label class="pwd ${isT ? "today" : ""}"><span>${ab}</span><small>repos</small>${wkSelect(w, `${WD_LABELS[w]} : repos. Ajouter une séance`)}</label>`; }).join("");
+  const sets = d ? d.ex.reduce((u, x) => u + Number(x.sets || 0), 0) : 0;
+  const wd = d ? dayWd(d) : null;
+  return `${proposal ? proposalHtml() : ""}
+  <section class="card"><div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
+    <div class="pweek">${week}</div>
+    <p class="hint">Touche un jour de séance pour la voir, un jour de repos pour en ajouter une.</p>
+    ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}</section>
+  ${d ? `<div class="pday-top"><div><p class="sub">${esc(d.label)}</p><h2>${esc(d.title)}</h2><p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p></div>
+      <button class="ghost" id="p-edit">✎ Modifier</button></div>
+    <section class="card plist2">${d.ex.length ? d.ex.map((x, i) => `<button class="prow" data-fiche="${x.id}"><span class="pn">${i + 1}</span><span class="pnm">${esc(x.name)}${libFind(x.name)?.bf ? ` <small class="bf">Basic-Fit</small>` : ""}</span><span class="psr">${x.sets} × ${esc(x.reps)}</span></button>`).join("")
+      : `<p class="sub">Pas encore d'exercice.</p><button class="primary" id="p-edit">✎ Ajouter des exercices</button>`}</section>
+    <p class="hint" style="text-align:center">Touche un exercice pour sa fiche. Tout le reste est dans « Modifier ».</p>
+    ${wd != null ? `<label class="ghost pwopt">⇄ Déplacer, remplacer ou retirer${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}` : ""}
+  ${!proposal ? `<button class="ghost" id="recalc">✨ Me proposer un programme complet (${days.length} séance${days.length > 1 ? "s" : ""})</button>` : ""}`;
 }
 
-
+/* ================= choix d'exercice ================= */
+let picker = null;
+function fromLib(x, old, dayId) {
+  return { id: `${String(dayId).slice(0, 2)}-${uid()}`, name: x.n, muscle: x.m, sets: old?.sets || 3, reps: defaultReps(x), rest: x.c ? 150 : 90 };
+}
 /* ---------- fiche exercice (onglet Programme) ---------- */
 function tipsFor(name, m, q) {
   const n = norm(name), out = [];
@@ -1603,11 +1665,6 @@ function openFiche(id) {
   el.hidden = false; document.body.style.overflow = "hidden"; el.scrollTop = 0;
 }
 function closeFiche(keepScroll) { const el = $("#fiche"); el.hidden = true; el.innerHTML = ""; if (!keepScroll) document.body.style.overflow = ""; }
-/* ================= choix d'exercice ================= */
-let picker = null;
-function fromLib(x, old, dayId) {
-  return { id: `${String(dayId).slice(0, 2)}-${uid()}`, name: x.n, muscle: x.m, sets: old?.sets || 3, reps: defaultReps(x), rest: x.c ? 150 : 90 };
-}
 function openPicker(opts) {
   picker = { q: "", eq: "", ...opts, filterM: opts.muscle || "" };
   document.body.style.overflow = "hidden";
@@ -2147,6 +2204,8 @@ document.addEventListener("click", async (e) => {
     else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
     render(); return; }
   if (ds.fiche) { openFiche(ds.fiche); return; }
+  if (t.id === "p-edit") { progEdit = true; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.id === "p-done") { const ae = document.activeElement; if (ae?.id === "day-title") ae.blur(); progEdit = false; moreOpen = null; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "fiche-close") { closeFiche(); return; }
   if (t.id === "fiche-curve") { closeFiche(); progEx = ds.ex; tab = "historique"; histView = "force"; render(); window.scrollTo({ top: 0 }); return; }
   if (ds.pickreplace && !$("#fiche").hidden) closeFiche(true);
@@ -2247,7 +2306,7 @@ document.addEventListener("click", async (e) => {
   }
 
   if (ds.tab) {
-    if (ds.tab === "programme" && tab !== "programme") { progDayId = curDayId(); addingDay = false; proposal = null; moreOpen = null; }
+    if (ds.tab === "programme" && tab !== "programme") { progDayId = curDayId(); addingDay = false; proposal = null; moreOpen = null; progEdit = false; }
     tab = ds.tab; render(); window.scrollTo({ top: 0 }); return;
   }
   if (ds.day) { manualNav = true; curDayByProg[cfg.active] = ds.day; render(); return; }
@@ -2315,7 +2374,7 @@ document.addEventListener("click", async (e) => {
     if (kind === "reps") { const r = nextRange(ex.reps); await changeDay(dd.id, (x) => { const e = x.ex.find(e => e.id === ex.id); if (!e) return false; e.reps = r; }, `${ex.name} : passe en ${r} reps`); return; }
     return;
   }
-  if (t.id === "edit-day") { await flushAutosave(); progDayId = dayObj()?.id; addingDay = false; proposal = null; moreOpen = null; tab = "programme"; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.id === "edit-day") { await flushAutosave(); progDayId = dayObj()?.id; addingDay = false; proposal = null; moreOpen = null; progEdit = true; tab = "programme"; render(); window.scrollTo({ top: 0 }); return; }
   if (t.id === "share-cur") { shareSession(sessions.find(s => s.day === dayObj()?.id && s.date === curDate)); return; }
   if (ds.more) { moreOpen = moreOpen === ds.more ? null : ds.more; render(); return; }
   const d = tab === "programme" ? progDay() : dayObj();
@@ -2439,7 +2498,7 @@ document.addEventListener("change", async (e) => {
       else { const src = days.find(x => x.id === v.slice(7)); if (!src) return; const id = `d${uid()}`;
         nd = { ...clone(src), id, label: WD_LABELS[wd], ex: src.ex.map(x => ({ ...clone(x), id: `${id.slice(0, 2)}-${uid()}` })) }; }
       if (cur) { undoRm = clone(cur); days.splice(days.indexOf(cur), 1); }
-      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id;
+      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id; if (v === "__empty") progEdit = true;
       render(); await persistCfg(`${nd.title} ajoutée le ${WD_LABELS[wd].toLowerCase()}${cur ? ` (à la place de ${cur.title})` : ""}`);
       if (v === "__empty") $("#compose")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -2567,7 +2626,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.3";
+const APP_VERSION = "2026-12-12.4";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2587,6 +2646,10 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.4", titre: "Programme : beaucoup plus simple", items: [
+    ["📅", "Une séance à la fois", "En haut, tes 7 jours. Touche un jour de séance pour la voir : la liste des exercices avec séries × reps, et un résumé (exercices, séries, durée)."],
+    ["✎", "Un seul bouton « Modifier »", "Séries, ordre, remplacements, combinaisons et ajouts sont tous dans « Modifier ». Touche « Terminé » quand c'est fini."],
+    ["＋", "Ajouter ou déplacer une séance", "Touche un jour de repos pour ajouter une séance. Sous la séance, « Déplacer, remplacer ou retirer » regroupe le reste."] ] },
   { v: "2026-12-12.3", titre: "Un onglet Programme plus clair", items: [
     ["📅", "Ta semaine en un coup d'œil", "Les 7 jours sont maintenant des cases avec la séance, le nombre d'exercices et la durée. Touche un jour pour ajouter, copier ou déplacer une séance."],
     ["⏱", "Résumé de chaque séance", "En haut de la séance : exercices, séries, durée estimée et séries par muscle."],
