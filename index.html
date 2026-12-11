@@ -466,6 +466,10 @@ body:has(#timer:not([hidden])) { padding-bottom: calc(170px + env(safe-area-inse
 .ask { position: fixed; inset: 0; z-index: 75; background: rgba(0,0,0,.62); display: flex; align-items: flex-end; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 .ask-in { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
 .ask-in h3 { font-size: 22px; line-height: 1.1; }
+.ask-in { max-height: min(86vh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+.ask-h { margin-top: 6px; }
+.ask-b.danger { color: var(--accent); border: 1px solid var(--accent); background: transparent; }
+.ask-b.mine { border-color: var(--accent); }
 .ask-b { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
 .ask-b small { font-family: var(--body); font-size: 12px; text-transform: none; letter-spacing: 0; opacity: .85; font-weight: 400; }
 /* ===== nouveautés ===== */
@@ -1609,10 +1613,10 @@ function wkSelect(w, aria) {
   return `<select data-wkday="${w}" aria-label="${esc(aria)}">
     <option value="" ${d ? "" : "selected"}>${d ? "Retirer (repos ce jour-là)" : "Repos"}</option>
     ${d ? `<option value="${d.id}" selected>${esc(d.title)}</option>` : ""}
-    <optgroup label="＋ ${d ? "Remplacer par" : "Ajouter"} une séance">${Object.keys(TEMPLATES).map(k => `<option value="__tpl:${k}">${esc(TEMPLATES[k].title)}</option>`).join("")}
+    ${days.length ? `<optgroup label="⧉ Mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
+    <optgroup label="＋ ${d ? "Remplacer par" : "Ajouter"} une autre séance">${Object.keys(TEMPLATES).map(k => `<option value="__tpl:${k}">${esc(TEMPLATES[k].title)}</option>`).join("")}
       <option value="__empty">Séance vide (je choisis les exercices)</option>
       <option value="__new">✨ Laisser l'app me conseiller</option></optgroup>
-    ${days.length ? `<optgroup label="⧉ Refaire une de mes séances (copie)">${days.map(x => `<option value="__copy:${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · comme le ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
     ${others.length ? `<optgroup label="⇄ Échanger avec (pour de bon)">${others.map(x => `<option value="${x.id}">${esc(x.title)}${dayWd(x) != null ? ` · ${WD_LABELS[dayWd(x)].toLowerCase()}` : ""}</option>`).join("")}</optgroup>` : ""}
   </select>`;
 }
@@ -1623,8 +1627,8 @@ function viewProgramme() {
   const days = prog().days, tw = new Date().getDay();
   const week = WD_ORDER.map(w => { const x = days.find(y => dayWd(y) === w); const isT = w === tw; const ab = WD_LABELS[w].slice(0, 3);
     const pp = x ? postFor(x.id) : null;
-    return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" data-wd="${w}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}${pp ? `, décalée à ${esc(whenTxt(pp.to))} cette fois` : ""}. Appui long puis glisse pour changer de jour"><span>${ab}</span><i></i>${pp ? `<em>↔</em>` : ""}</button>`
-      : `<label class="pwd ${isT ? "today" : ""}" data-wd="${w}"><span>${ab}</span><small>repos</small>${wkSelect(w, `${WD_LABELS[w]} : repos. Ajouter une séance`)}</label>`; }).join("");
+    return x ? `<button class="pwd on ${d && x.id === d.id ? "sel" : ""} ${isT ? "today" : ""}" data-pday="${x.id}" data-wd="${w}" aria-label="${WD_LABELS[w]} : ${esc(x.title)}${pp ? `, décalée à ${esc(whenTxt(pp.to))} cette fois` : ""}. Touche pour modifier, changer de jour ou supprimer"><span>${ab}</span><i></i>${pp ? `<em>↔</em>` : ""}</button>`
+      : `<button class="pwd ${isT ? "today" : ""}" data-wd="${w}" data-restday="${w}" aria-label="${WD_LABELS[w]} : repos. Ajouter une séance"><span>${ab}</span><small>repos</small></button>`; }).join("");
   const sets = d ? d.ex.reduce((u, x) => u + Number(x.sets || 0), 0) : 0;
   const wd = d ? dayWd(d) : null;
   const dpp = d ? postFor(d.id) : null, base = d ? plannedDate(d) : null;
@@ -1646,7 +1650,7 @@ function viewProgramme() {
   return `${proposal ? proposalHtml() : ""}
   <section class="card"><div class="top"><h3>Ma semaine</h3><span class="pill" style="margin:0">${days.length} séance${days.length > 1 ? "s" : ""}</span></div>
     <div class="pweek">${week}</div>
-    <p class="hint">Touche un jour pour voir sa séance (ou en ajouter une). <b>Appui long puis glisse</b> une séance sur un autre jour pour la changer de jour pour de bon.</p>
+    <p class="hint">Touche un jour : modifier, changer de jour, supprimer, ou ajouter une séance sur un jour de repos. Tu peux aussi faire un appui long puis glisser une séance sur un autre jour.</p>
     ${undoRm ? `<button class="mini" id="undo-rm" style="align-self:flex-start">↺ Remettre ${esc(undoRm.title)} le ${esc(undoRm.label.toLowerCase())}</button>` : ""}</section>
   ${d ? `<div class="pday-top"><div style="min-width:0;flex:1"><p class="sub">${esc(d.label)} · touche le nom pour le changer</p>
       <input class="ptitle" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
@@ -1657,7 +1661,7 @@ function viewProgramme() {
 <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance"><option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
       ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
       ${wd != null ? `<label class="ghost pwopt">Remplacer ou retirer cette séance${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}
-      <p class="hint">Pour copier cette séance un autre jour : touche ce jour de repos dans « Ma semaine », puis « Refaire une de mes séances ».</p>
+      <p class="hint">Pour copier cette séance un autre jour : touche ce jour de repos dans « Ma semaine », puis choisis-la dans « Mes séances ».</p>
     </section>` : ""}
     <section class="compose plist3" id="compose">${rows || `<p class="sub">Pas encore d'exercice dans cette séance.</p>`}
       <button class="addbig" id="addex-day">+ Ajouter un exercice</button>
@@ -2153,15 +2157,81 @@ document.addEventListener("pointercancel", endDrag);
 
 
 
+/* ajouter, copier, remplacer, échanger ou retirer la séance d'un jour de la semaine (pour toutes les semaines) */
+async function applyWk(wd, v) {
+    const days = prog().days; const cur = days.find(x => dayWd(x) === wd);
+    if (v.startsWith("__tpl:") || v === "__empty" || v.startsWith("__copy:")) {
+      let nd;
+      if (v.startsWith("__tpl:")) { const k = v.slice(6); if (!TEMPLATES[k]) return; nd = buildDays([{ wd, key: k }], [])[0]; }
+      else if (v === "__empty") { const id = `d${uid()}`; nd = { id, label: WD_LABELS[wd], title: "Nouvelle séance", ex: [] }; }
+      else { const src = days.find(x => x.id === v.slice(7)); if (!src) return; const id = `d${uid()}`;
+        nd = { ...clone(src), id, label: WD_LABELS[wd], ex: src.ex.map(x => ({ ...clone(x), id: `${id.slice(0, 2)}-${uid()}` })) }; }
+      if (cur) { undoRm = clone(cur); days.splice(days.indexOf(cur), 1); }
+      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id; 
+      render(); await persistCfg(`${nd.title} ajoutée le ${WD_LABELS[wd].toLowerCase()}${cur ? ` (à la place de ${cur.title})` : ""}`);
+      if (v === "__empty") $("#compose")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (v === "__new") {
+      proposal = { kind: "add", wd, split: planSplit(days.map(dayWd).concat([wd])), comp: complementFor(days, wd) };
+      render(); $("#proposal")?.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+    }
+    if (v === "") {
+      if (!cur) return;
+      if (days.length <= 1) { toast("Garde au moins une séance"); render(); return; }
+      undoRm = clone(cur); days.splice(days.indexOf(cur), 1); proposal = null;
+      render(); await persistCfg(`${cur.title} retirée (historique conservé)`); return;
+    }
+    const day = days.find(x => x.id === v); if (!day || dayWd(day) === wd) return;
+    if (cur) cur.label = day.label;
+    day.label = WD_LABELS[wd]; sortDays(days); proposal = null; progDayId = day.id;
+    [day.id, cur?.id].forEach(k => { if (k && postponed[k]) { delete postponed[k]; savePost(); } });
+    render(); await persistCfg(cur ? `${day.title} ⇄ ${cur.title} (pour toutes les semaines)` : `${day.title} → ${WD_LABELS[wd].toLowerCase()} (pour toutes les semaines)`); return;
+  }
+
+/* ---------- toucher un jour de la semaine (Programme) ---------- */
+async function openDayMenu(id) {
+  const days = prog().days; const d = days.find(x => x.id === id); if (!d) return;
+  const wd = dayWd(d);
+  const a = await askChoice(`${d.label} · ${d.title}`, `${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ~${dayMinutes(d)} min`, [
+    { label: "✎ Modifier la séance", sub: "exercices, séries, reps, ordre", v: "edit", cls: "primary" },
+    { label: "⇄ Changer de jour ou échanger", sub: "pour toutes les semaines", v: "move" },
+    { label: "🗑 Supprimer la séance", sub: "ton historique est gardé", v: "del", cls: "danger" },
+    { label: "Annuler", v: null }]);
+  if (a === "edit") { progDayId = id; pOpts = false; render(); $(".pday-top")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (a === "move") {
+    const w = await askChoice(`Mettre ${d.title} le…`, "Pour toutes les semaines. Si ce jour a déjà une séance, les deux s'échangent.",
+      [...WD_ORDER.filter(x => x !== wd).map(x => { const o = days.find(y => dayWd(y) === x); return { label: WD_LABELS[x], sub: o ? `échanger avec ${o.title}` : "jour libre", v: x }; }), { label: "Annuler", v: null }]);
+    if (w == null) return;
+    await applyWk(w, d.id); return;
+  }
+  if (a === "del") {
+    if (days.length <= 1) { toast("Garde au moins une séance"); return; }
+    const ok = await askChoice(`Supprimer ${d.title} ?`, `Le ${d.label.toLowerCase()} devient un jour de repos, pour toutes les semaines. Tes séances déjà faites restent dans l'historique.`,
+      [{ label: "Oui, supprimer", v: true, cls: "danger" }, { label: "Annuler", v: false }]);
+    if (ok) { if (progDayId === d.id) progDayId = null; await applyWk(wd, ""); }
+  }
+}
+async function openRestMenu(wd) {
+  const days = sortDays([...prog().days]);
+  const v = await askChoice(`${WD_LABELS[wd]} : jour de repos`, "Quelle séance veux-tu ajouter ce jour-là, pour toutes les semaines ?", [
+    ...(days.length ? [{ header: "Mes séances (une copie)" }, ...days.map(x => ({ label: x.title, sub: `comme le ${x.label.toLowerCase()} · ${x.ex.length} exercices`, v: `__copy:${x.id}`, cls: "ghost mine" }))] : []),
+    { header: "Autres séances possibles" },
+    { label: "✨ Laisse l'app choisir", sub: "selon ta semaine et tes points faibles", v: "__new" },
+    ...Object.keys(TEMPLATES).map(k => ({ label: TEMPLATES[k].title, v: `__tpl:${k}` })),
+    { label: "Séance vide", sub: "je choisis les exercices", v: "__empty" },
+    { label: "Annuler", v: null }]);
+  if (v) await applyWk(wd, v);
+}
 /* ---------- petite fenêtre de confirmation / de choix ---------- */
 let askResolve = null;
 function askChoice(title, text, choices) {
   return new Promise((res) => {
     const el = $("#ask");
     el.innerHTML = `<div class="ask-in" role="dialog" aria-modal="true" aria-labelledby="ask-t"><h3 id="ask-t">${esc(title)}</h3>${text ? `<p class="sub">${esc(text)}</p>` : ""}
-      ${choices.map((c, i) => `<button class="${c.cls || "ghost"} ask-b" data-ask="${i}">${esc(c.label)}${c.sub ? `<small>${esc(c.sub)}</small>` : ""}</button>`).join("")}</div>`;
+      ${choices.map((c, i) => c.header ? `<p class="label ask-h">${esc(c.header)}</p>` : `<button class="${c.cls || "ghost"} ask-b" data-ask="${i}">${esc(c.label)}${c.sub ? `<small>${esc(c.sub)}</small>` : ""}</button>`).join("")}</div>`;
     el.hidden = false; askResolve = (i) => { el.hidden = true; el.innerHTML = ""; askResolve = null; res(i == null ? null : choices[i].v); };
-    el.querySelector(".ask-b")?.focus();
+    el.querySelector(".ask-in").scrollTop = 0; el.querySelector(".ask-b")?.focus({ preventScroll: true });
   });
 }
 document.addEventListener("click", (e) => {
@@ -2441,6 +2511,8 @@ document.addEventListener("click", async (e) => {
   if (ds.hv) { histView = ds.hv; render(); return; }
   if (ds.mesk) { mesK = ds.mesk; render(); return; }
   if (ds.share) { const [day, date] = ds.share.split("|"); shareSession(sessions.find(s => s.day === day && s.date === date)); return; }
+  if (ds.pday && t.classList.contains("pwd")) { await openDayMenu(ds.pday); return; }
+  if (ds.restday != null && t.classList.contains("pwd")) { await openRestMenu(+ds.restday); return; }
   if (ds.pday) { progDayId = ds.pday; addingDay = false; proposal = null; moreOpen = null; pOpts = false; render(); return; }
   if (ds.paddtab) { addingDay = true; proposal = null; moreOpen = null; render(); return; }
   if (ds.calnav) { const [y, m] = calMonth.split("-").map(Number); const d = new Date(y, m - 1 + Number(ds.calnav), 1); calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; render(); return; }
@@ -2641,35 +2713,7 @@ document.addEventListener("change", async (e) => {
   if (t.id === "imp-file" && t.files?.[0]) { try { $("#imp-txt").value = await t.files[0].text(); toast("Fichier chargé : appuie sur Importer"); } catch (err) { toast("Lecture du fichier impossible"); } return; }
   if (t.dataset.repsex) { const id = t.dataset.repsex, r = t.value; await changeDay(editDayId(), (dd) => { const ex = dd.ex.find(e => e.id === id); if (!ex || ex.reps === r) return false; ex.reps = r; }); return; }
   if (t.id === "day-title") { const v = t.value.trim(); if (v) await changeDay(editDayId(), (dd) => { if (dd.title === v) return false; dd.title = v; }, "Séance renommée"); return; }
-  if (t.dataset.wkday != null) {
-    const wd = +t.dataset.wkday, v = t.value; const days = prog().days; const cur = days.find(x => dayWd(x) === wd);
-    if (v.startsWith("__tpl:") || v === "__empty" || v.startsWith("__copy:")) {
-      let nd;
-      if (v.startsWith("__tpl:")) { const k = v.slice(6); if (!TEMPLATES[k]) return; nd = buildDays([{ wd, key: k }], [])[0]; }
-      else if (v === "__empty") { const id = `d${uid()}`; nd = { id, label: WD_LABELS[wd], title: "Nouvelle séance", ex: [] }; }
-      else { const src = days.find(x => x.id === v.slice(7)); if (!src) return; const id = `d${uid()}`;
-        nd = { ...clone(src), id, label: WD_LABELS[wd], ex: src.ex.map(x => ({ ...clone(x), id: `${id.slice(0, 2)}-${uid()}` })) }; }
-      if (cur) { undoRm = clone(cur); days.splice(days.indexOf(cur), 1); }
-      days.push(nd); sortDays(days); proposal = null; progDayId = nd.id; 
-      render(); await persistCfg(`${nd.title} ajoutée le ${WD_LABELS[wd].toLowerCase()}${cur ? ` (à la place de ${cur.title})` : ""}`);
-      if (v === "__empty") $("#compose")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    if (v === "__new") {
-      proposal = { kind: "add", wd, split: planSplit(days.map(dayWd).concat([wd])), comp: complementFor(days, wd) };
-      render(); $("#proposal")?.scrollIntoView({ behavior: "smooth", block: "center" }); return;
-    }
-    if (v === "") {
-      if (!cur) return;
-      if (days.length <= 1) { toast("Garde au moins une séance"); render(); return; }
-      undoRm = clone(cur); days.splice(days.indexOf(cur), 1); proposal = null;
-      render(); await persistCfg(`${cur.title} retirée (historique conservé)`); return;
-    }
-    const day = days.find(x => x.id === v); if (!day || dayWd(day) === wd) return;
-    if (cur) cur.label = day.label;
-    day.label = WD_LABELS[wd]; sortDays(days); proposal = null; progDayId = day.id;
-    render(); await persistCfg(cur ? `${day.title} ⇄ ${cur.title}` : `${day.title} → ${WD_LABELS[wd].toLowerCase()}`); return;
-  }
+  if (t.dataset.wkday != null) { await applyWk(+t.dataset.wkday, t.value); return; }
   if (t.id === "day-tpl" && t.value && TEMPLATES[t.value]) {
     const key = t.value; const day = prog().days.find(x => x.id === editDayId()); if (!day) return;
     undoTpl = { id: day.id, title: day.title, ex: clone(day.ex) };
@@ -2778,7 +2822,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.7";
+const APP_VERSION = "2026-12-12.8";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2798,6 +2842,10 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.8", titre: "Gérer tes jours d'un simple toucher", items: [
+    ["👆", "Toucher un jour de séance", "Dans Programme, touche un jour : « Modifier la séance », « Changer de jour ou échanger » (tu choisis le nouveau jour, les séances s'échangent si besoin) ou « Supprimer la séance »."],
+    ["＋", "Toucher un jour de repos", "Tu vois d'abord tes propres séances à copier, puis les autres séances possibles, et l'option « Laisse l'app choisir »."],
+    ["🛡", "Toujours une confirmation", "Supprimer demande confirmation, et tout reste pour toutes les semaines. Pour un changement juste cette fois, passe par l'accueil."] ] },
   { v: "2026-12-12.7", titre: "Changer de jour sans se tromper", items: [
     ["✋", "Confirmation avant de changer le jour", "Quand tu glisses un jour sur un autre dans Programme, l'appli te demande de confirmer. Si tu confirmes, ça change pour toutes les semaines."],
     ["↔", "Décaler depuis l'accueil, juste cette fois", "Si le jour choisi a déjà une séance, l'appli te demande : la remplacer (elle est sautée cette fois), la décaler aussi, ou choisir un autre jour."],
