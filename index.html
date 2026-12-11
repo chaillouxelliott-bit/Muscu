@@ -462,6 +462,12 @@ body.kb .nav { display: none; }
 }
 /* chrono de repos affiché : la page laisse la place pour que rien ne passe dessous */
 body:has(#timer:not([hidden])) { padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
+/* ===== fenêtre de choix ===== */
+.ask { position: fixed; inset: 0; z-index: 75; background: rgba(0,0,0,.62); display: flex; align-items: flex-end; justify-content: center; padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.ask-in { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px rgba(0,0,0,.5); }
+.ask-in h3 { font-size: 22px; line-height: 1.1; }
+.ask-b { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.ask-b small { font-family: var(--body); font-size: 12px; text-transform: none; letter-spacing: 0; opacity: .85; font-weight: 400; }
 /* ===== nouveautés ===== */
 #news { z-index: 60; }
 .news h3 { font-size: 22px; }
@@ -564,6 +570,7 @@ details.more-in { border-radius: 14px; }
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pk-title"></div>
 <div class="sheet" id="news" hidden role="dialog" aria-modal="true" aria-labelledby="nw-title"></div>
 <div class="sheet" id="fiche" hidden role="dialog" aria-modal="true" aria-labelledby="fc-title"></div>
+<div class="ask" id="ask" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -798,9 +805,11 @@ function nextToDo() {
   const inProgress = sessions.find(s => s.date === today() && !s.done && ids.has(s.day) && Object.values(s.sets || {}).some(a => filled(a).length));
   if (inProgress) return inProgress.day;
   const last = sessions.filter(s => ids.has(s.day) && isDone(s)).sort((a, b) => b.date.localeCompare(a.date) || String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
-  if (!last) return (byNext(order)[0] || order[0]).id;   // pas encore d'historique : la séance prévue la plus proche
+  if (!last) { const f = byNext(order).find(d => !skipFor(d.id)) || byNext(order)[0] || order[0]; return f.id; }   // pas encore d'historique : la séance prévue la plus proche
   const i = order.findIndex(d => d.id === last.day);
-  return order[(i + 1) % order.length].id;
+  let k = (i + 1) % order.length, guard = 0;
+  while (skipFor(order[k].id) && guard++ < order.length) k = (k + 1) % order.length;   // séance remplacée cette fois : on passe à la suivante
+  return order[k].id;
 }
 const defaultDay = () => nextToDo() || prog().days[0]?.id;
 /* séance décalée : seulement l'affichage (accueil, semaine, statut), le programme ne bouge pas.
@@ -812,6 +821,17 @@ function postFor(dayId) {
   if (p.to < today() || sessions.some(s => s.day === dayId && isDone(s) && s.date >= p.at)) { delete postponed[dayId]; savePost(); return null; }
   return p;
 }
+/* séance sautée juste cette fois (remplacée par une séance décalée sur son jour) : { [id]: { date, at, by } }.
+   S'efface quand elle est refaite, ou quand une autre séance (pas celle décalée) est faite après. */
+let skipped = {}; try { skipped = JSON.parse(localStorage.getItem("carnet-saute") || "{}") || {}; } catch (e) {}
+function saveSkip() { try { localStorage.setItem("carnet-saute", JSON.stringify(skipped)); } catch (e) {} }
+function skipFor(id) {
+  const e = skipped[id]; if (!e) return null;
+  if (sessions.some(s => isDone(s) && s.date >= e.at && s.day !== e.by)) { delete skipped[id]; saveSkip(); return null; }
+  return e;
+}
+/* jour où la séance aura vraiment lieu cette fois (décalage compris) */
+const effDate = (d) => postFor(d.id)?.to || plannedDate(d);
 /* date prévue d'une séance : aujourd'hui si elle est en retard ou sans jour fixe, sinon son prochain jour de la semaine */
 function plannedDate(d) {
   const t = today(), wd = dayWd(d); if (wd == null) return t;
@@ -1317,10 +1337,9 @@ function viewHistorique() {
 
 const GOAL_DATE = "2027-06-21";
 document.addEventListener("change", (e) => {
-  if ((e.target.id !== "home-postdate" && e.target.id !== "p-postdate") || !e.target.value) return;
-  const d = e.target.id === "p-postdate" ? prog().days.find(x => x.id === e.target.dataset.day) : prog().days.find(x => x.id === nextToDo()); if (!d) return;
-  const iso = e.target.value; if (iso <= today()) return;
-  postponed[d.id] = { to: iso, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(iso)}`); render();
+  if (e.target.id !== "home-postdate" || !e.target.value) return;
+  const d = prog().days.find(x => x.id === nextToDo()); if (!d) return;
+  postponeTo(d, e.target.value);
 });
 /* ---------- Accueil : la séance du jour, ta semaine, tes progrès ---------- */
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -1362,7 +1381,7 @@ function viewAccueil() {
   const mon = mondayOf(t);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const planWd = new Set(p.days.map(dayWd).filter(x => x != null));
-  const movedTo = pp ? pp.to : null, movedFrom = pp ? pp.from : null;
+  const eff = {}; p.days.forEach(x => { if (skipFor(x.id)) return; const e = effDate(x); (eff[e] ||= []).push(postFor(x.id) ? "moved" : "plan"); });
   const weekDone = sessions.filter(s => counted(s) && s.date >= mon && s.date <= addDays(mon, 6));
   const prMonth = recentPRs(999).filter(x => x.date.slice(0, 7) === t.slice(0, 7)).length;
   const ft = forceTrend(); const cv = homeCurve();
@@ -1385,7 +1404,7 @@ function viewAccueil() {
     <div class="tile"><b style="color:var(--p15)">${prMonth}</b><span>record${prMonth > 1 ? "s" : ""} ce mois</span></div>
   </div>
   <section class="card"><p class="label">Ma semaine</p>
-    <div class="home-week">${weekDays.map(iso => { const dt = new Date(iso + "T12:00:00"); const done = weekDone.some(s => s.date === iso); const moved = !done && iso === movedTo; const plan = !done && !moved && iso !== movedFrom && planWd.has(dt.getDay()) && iso >= t;
+    <div class="home-week">${weekDays.map(iso => { const dt = new Date(iso + "T12:00:00"); const done = weekDone.some(s => s.date === iso); const moved = !done && (eff[iso] || []).includes("moved"); const plan = !done && !moved && !!eff[iso];
       return `<button data-cal="${iso}" class="${done ? "done" : moved ? "plan moved" : plan ? "plan" : ""} ${iso === t ? "today" : ""}" aria-label="${esc(dateLabel(iso))}${done ? ", séance faite" : moved ? ", séance décalée ici" : plan ? ", séance prévue" : ""}"><small>${"DLMMJVS"[dt.getDay()]}</small><span>${dt.getDate()}</span></button>`; }).join("")}</div>
     <div class="legend"><span class="lg-done">Faite</span><span class="lg-plan">Prévue</span>${pp ? `<span class="lg-moved">↔ Décalée</span>` : ""}</div>
   </section>
@@ -1632,14 +1651,10 @@ function viewProgramme() {
   ${d ? `<div class="pday-top"><div style="min-width:0;flex:1"><p class="sub">${esc(d.label)} · touche le nom pour le changer</p>
       <input class="ptitle" id="day-title" value="${esc(d.title)}" aria-label="Nom de la séance">
       <p class="sub">${d.ex.length} exercice${d.ex.length > 1 ? "s" : ""} · ${sets} séries · ~${dayMinutes(d)} min</p>
-      ${dpp ? `<p class="pmoved">↔ Décalée à ${esc(whenTxt(dpp.to))}, juste cette fois <button class="mini" data-postday="${d.id}|cancel">Annuler</button></p>` : ""}</div>
+      ${dpp ? `<p class="pmoved">↔ Décalée à ${esc(whenTxt(dpp.to))}, juste cette fois (depuis l'accueil) <button class="mini" data-postday="${d.id}|cancel">Annuler</button></p>` : ""}${skipFor(d.id) ? `<p class="pmoved">⤼ Sautée cette fois (remplacée) <button class="mini" data-unskip="${d.id}">Remettre</button></p>` : ""}</div>
       <button class="gear" id="p-opts" aria-expanded="${pOpts}" aria-label="Options de la séance">⋯</button></div>
     ${pOpts ? `<section class="card popts">
-      <div class="stack" style="gap:6px"><p class="label">↔ Décaler juste cette fois</p>
-        <div class="chips" style="flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:0">${[1, 2].map(n => { const iso = addDays(base, n); return iso <= today() ? "" : `<button class="chip" data-postday="${d.id}|${iso}" aria-pressed="${dpp?.to === iso}">${n === 1 ? "+1 jour" : "+2 jours"} <small>${esc(dateLabel(iso))}</small></button>`; }).join("")}
-          <label class="chip home-pick">Autre jour<input type="date" id="p-postdate" data-day="${d.id}" min="${addDays(today(), 1)}" max="${addDays(today(), 13)}" value="${dpp ? dpp.to : ""}" aria-label="Choisir le jour, juste pour cette fois"></label></div>
-        <p class="hint">Prévue ${esc(whenTxt(base))}. Ton programme ne change pas : la semaine d'après, elle revient à son jour habituel.</p></div>
-      <label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance"><option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
+<label class="tplpick"><span>🔀 Changer de combinaison</span><select id="day-tpl" aria-label="Remplacer par un autre type de séance"><option value="" selected>Choisir une combinaison…</option>${tplOptions("")}</select></label>
       ${undoTpl && undoTpl.id === d.id ? `<button class="mini" id="undo-tpl" style="align-self:flex-start">↺ Revenir à « ${esc(undoTpl.title)} »</button>` : ""}
       ${wd != null ? `<label class="ghost pwopt">Remplacer ou retirer cette séance${wkSelect(wd, `Options de la séance du ${WD_LABELS[wd].toLowerCase()}`)}</label>` : ""}
       <p class="hint">Pour copier cette séance un autre jour : touche ce jour de repos dans « Ma semaine », puis « Refaire une de mes séances ».</p>
@@ -2137,6 +2152,51 @@ document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
 
+
+/* ---------- petite fenêtre de confirmation / de choix ---------- */
+let askResolve = null;
+function askChoice(title, text, choices) {
+  return new Promise((res) => {
+    const el = $("#ask");
+    el.innerHTML = `<div class="ask-in" role="dialog" aria-modal="true" aria-labelledby="ask-t"><h3 id="ask-t">${esc(title)}</h3>${text ? `<p class="sub">${esc(text)}</p>` : ""}
+      ${choices.map((c, i) => `<button class="${c.cls || "ghost"} ask-b" data-ask="${i}">${esc(c.label)}${c.sub ? `<small>${esc(c.sub)}</small>` : ""}</button>`).join("")}</div>`;
+    el.hidden = false; askResolve = (i) => { el.hidden = true; el.innerHTML = ""; askResolve = null; res(i == null ? null : choices[i].v); };
+    el.querySelector(".ask-b")?.focus();
+  });
+}
+document.addEventListener("click", (e) => {
+  if (!askResolve) return;
+  const b = e.target.closest("[data-ask]"); if (b) { e.stopPropagation(); askResolve(+b.dataset.ask); return; }
+  if (e.target.id === "ask") askResolve(null);
+}, true);
+/* décaler une séance juste cette fois (accueil) : si le jour choisi a déjà une séance, on demande quoi en faire */
+async function postponeTo(d, iso) {
+  if (!d || !iso || iso <= today()) return;
+  Object.keys(skipped).forEach(k => { if (skipped[k].by === d.id) delete skipped[k]; });
+  Object.keys(postponed).forEach(k => { if (postponed[k].by === d.id) delete postponed[k]; });
+  const other = prog().days.find(x => x.id !== d.id && !skipFor(x.id) && effDate(x) === iso);
+  if (other) {
+    const busy = new Set(prog().days.filter(x => x.id !== d.id && x.id !== other.id && !skipFor(x.id)).map(effDate)); busy.add(iso);
+    let free = addDays(iso, 1); for (let n = 0; n < 13 && busy.has(free); n++) free = addDays(free, 1);
+    const c = await askChoice(`${dateLabel(iso)} : tu as déjà ${other.title}`, `Si tu fais ${d.title} ${whenTxt(iso)}, que fait-on de ${other.title} ? Ton programme ne change pas.`, [
+      { label: `Remplacer ${other.title}`, sub: "elle est sautée cette fois, tu la retrouves la semaine d'après", v: "skip", cls: "primary" },
+      { label: `Décaler aussi ${other.title}`, sub: `au ${dateLabel(free)}`, v: "push" },
+      { label: "Choisir un autre jour", v: null }]);
+    if (!c) { saveSkip(); savePost(); render(); return; }
+    if (c === "skip") skipped[other.id] = { date: iso, at: today(), by: d.id };
+    else postponed[other.id] = { to: free, from: effDate(other), at: today(), by: d.id };
+  }
+  postponed[d.id] = { to: iso, from: plannedDate(d), at: today() };
+  saveSkip(); savePost();
+  toast(`${d.title} décalée à ${whenTxt(iso)}${other ? (skipped[other.id]?.by === d.id ? ` · ${other.title} sautée cette fois` : ` · ${other.title} au ${dateLabel(postponed[other.id].to)}`) : ""}`);
+  render();
+}
+function cancelPostpone(id) {
+  delete postponed[id];
+  Object.keys(skipped).forEach(k => { if (skipped[k].by === id) delete skipped[k]; });
+  Object.keys(postponed).forEach(k => { if (postponed[k].by === id) delete postponed[k]; });
+  saveSkip(); savePost(); toast("Décalage annulé"); render();
+}
 /* ---------- changer le jour d'une séance pour de bon : appui long sur le jour, puis glisser ---------- */
 let dayDrag = null, dayDragDone = false;
 async function moveDayTo(dayId, wd) {
@@ -2175,8 +2235,12 @@ async function endDayDrag(e) {
   if (!dd.on) return;
   dd.ghost?.remove(); dd.el.classList.remove("lifted"); $$(".pwd.droptarget").forEach(x => x.classList.remove("droptarget"));
   dayDragDone = true; setTimeout(() => { dayDragDone = false; }, 400);
-  if (dd.target) await moveDayTo(dd.id, +dd.target.dataset.wd);
-  else toast("Lâche la séance sur un autre jour pour la déplacer");
+  if (!dd.target) { toast("Lâche la séance sur un autre jour pour la déplacer"); return; }
+  const day = prog().days.find(x => x.id === dd.id), wd = +dd.target.dataset.wd, cur = prog().days.find(x => dayWd(x) === wd);
+  const ok = await askChoice(`Déplacer ${day.title} au ${WD_LABELS[wd].toLowerCase()} ?`,
+    `Pour toutes les semaines : ton programme change.${cur ? ` ${cur.title} passe au ${day.label.toLowerCase()} (les deux s'échangent).` : ""}`,
+    [{ label: "Oui, changer pour toujours", v: true, cls: "primary" }, { label: "Annuler", v: false }]);
+  if (ok) await moveDayTo(dd.id, wd); else render();
 }
 document.addEventListener("pointerup", endDayDrag);
 document.addEventListener("pointercancel", endDayDrag);
@@ -2283,14 +2347,13 @@ document.addEventListener("click", async (e) => {
   if (ds.tstop) { stopTimer(); return; }
   if (t.id === "open-settings") { openSettings(); return; }
   if (ds.post && tab === "accueil") { const d = prog().days.find(x => x.id === nextToDo()); if (!d) return;
-    if (ds.post === "cancel") { delete postponed[d.id]; savePost(); toast("Décalage annulé"); }
-    else { postponed[d.id] = { to: ds.post, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(ds.post)}`); }
-    render(); return; }
+    if (ds.post === "cancel") cancelPostpone(d.id); else await postponeTo(d, ds.post);
+    return; }
   if (ds.fiche) { openFiche(ds.fiche); return; }
   if (ds.postday) { const [id, v] = ds.postday.split("|"); const d = prog().days.find(x => x.id === id); if (!d) return;
-    if (v === "cancel") { delete postponed[id]; savePost(); toast("Décalage annulé"); }
-    else { postponed[id] = { to: v, from: plannedDate(d), at: today() }; savePost(); toast(`${d.title} décalée à ${whenTxt(v)}, juste cette fois`); }
-    render(); return; }
+    if (v === "cancel") cancelPostpone(id); else await postponeTo(d, v);
+    return; }
+  if (ds.unskip) { delete skipped[ds.unskip]; saveSkip(); toast("Séance remise"); render(); return; }
   if (dayDragDone) { dayDragDone = false; if (ds.pday) return; }
   if (t.id === "p-opts") { pOpts = !pOpts; render(); return; }
   if (t.id === "fiche-close") { closeFiche(); return; }
@@ -2715,7 +2778,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-12.6";
+const APP_VERSION = "2026-12-12.7";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2735,9 +2798,13 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
+  { v: "2026-12-12.7", titre: "Changer de jour sans se tromper", items: [
+    ["✋", "Confirmation avant de changer le jour", "Quand tu glisses un jour sur un autre dans Programme, l'appli te demande de confirmer. Si tu confirmes, ça change pour toutes les semaines."],
+    ["↔", "Décaler depuis l'accueil, juste cette fois", "Si le jour choisi a déjà une séance, l'appli te demande : la remplacer (elle est sautée cette fois), la décaler aussi, ou choisir un autre jour."],
+    ["🧭", "Programme = pour toujours, accueil = cette fois", "Le menu ⋯ du Programme ne propose plus de décalage ponctuel. Tout ce qui est « juste cette fois » se fait depuis l'accueil."] ] },
   { v: "2026-12-12.6", titre: "Changer le jour d'une séance", items: [
     ["👆", "Pour de bon : glisse le jour", "Dans Programme, fais un appui long sur un jour de séance puis glisse-le sur un autre jour. Si ce jour a déjà une séance, les deux s'échangent."],
-    ["↔", "Juste cette fois : le menu ⋯", "Le bouton ⋯ de la séance propose « +1 jour », « +2 jours » ou « Autre jour ». Ton programme ne change pas, et la séance revient à son jour habituel la semaine d'après."],
+    ["↔", "Juste cette fois : depuis l'accueil", "Sous la carte de ta séance : Demain, Après-demain ou Autre jour. Ton programme ne change pas."],
     ["🛠", "Corrections", "Les messages de confirmation s'affichent maintenant aussi par-dessus les fenêtres (fiche, réglages, choix d'exercice). Le bandeau de mise à jour ne cache plus ces messages. Les anciens boutons qui ne servaient plus ont été retirés. Quand le chrono de repos est affiché, rien ne passe plus dessous."],
     ["📱", "Adapté à tous les iPhone", "Du petit iPhone SE aux grands modèles : les textes, chiffres et boutons s'ajustent à la largeur de l'écran, sans rien de coupé ni qui déborde."] ] },
   { v: "2026-12-12.5", titre: "Programme : tout sur une seule page", items: [
