@@ -811,6 +811,13 @@ function nextToDo() {
   const ids = new Set(order.map(d => d.id));
   const inProgress = sessions.find(s => s.date === today() && !s.done && ids.has(s.day) && Object.values(s.sets || {}).some(a => filled(a).length));
   if (inProgress) return inProgress.day;
+  /* rien de fait aujourd'hui : la séance prévue aujourd'hui dans le programme (ou décalée/échangée à aujourd'hui) passe en premier */
+  const t = today(), twd = new Date().getDay();
+  if (!sessions.some(s => s.date === t && s.done && ids.has(s.day))) {
+    const todays = order.filter(d => !skipFor(d.id) && (postFor(d.id) ? postFor(d.id).to === t : dayWd(d) === twd));
+    const pick = todays.find(d => postFor(d.id)) || todays[0];
+    if (pick) return pick.id;
+  }
   const c = cycleNext(order); if (!c) return null;
   /* séance décalée ou échangée juste cette fois : elle passe devant si elle tombe avant (ou le même jour que) celle du cycle */
   const pend = order.filter(d => !skipFor(d.id) && postFor(d.id)).sort((a, b) => postFor(a.id).to.localeCompare(postFor(b.id).to))[0];
@@ -2877,7 +2884,8 @@ const CHANGELOG = [
   { v: "2026-12-13.1", titre: "Échanger avec la séance du lendemain", items: [
     ["⇄", "Un bouton sur l'accueil", "Sous ta séance du jour : « Échanger avec le lendemain ». La séance de demain passe aujourd'hui, et celle d'aujourd'hui passe demain. Si la suivante n'est pas le lendemain, le bouton te propose son jour."],
     ["🧭", "Juste cette fois", "Ton programme ne change pas. L'accueil, la semaine et le bouton « Démarrer la séance » suivent l'échange."],
-    ["↺", "Annuler l'échange", "Un bouton « Annuler l'échange » remet les deux séances à leur place."] ] },
+    ["↺", "Annuler l'échange", "Un bouton « Annuler l'échange » remet les deux séances à leur place."],
+    ["🔁", "Programme et accueil synchronisés", "Si tu changes ou inverses le jour d'une séance dans Programme (pour toutes les semaines), l'accueil affiche tout de suite la séance prévue aujourd'hui."] ] },
   { v: "2026-12-12.8", titre: "Gérer tes jours d'un simple toucher", items: [
     ["👆", "Toucher un jour de séance", "Dans Programme, touche un jour : « Modifier la séance », « Changer de jour ou échanger » (tu choisis le nouveau jour, les séances s'échangent si besoin) ou « Supprimer la séance »."],
     ["＋", "Toucher un jour de repos", "Tu vois d'abord tes propres séances à copier, puis les autres séances possibles, et l'option « Laisse l'app choisir »."],
