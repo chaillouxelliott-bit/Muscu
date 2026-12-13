@@ -805,7 +805,8 @@ const prog = () => cfg.programs[cfg.active] || cfg.programs.B;
 /* une séance compte comme faite si tu l'as terminée, ou si elle a des séries et date d'avant aujourd'hui */
 const isDone = (s) => s.done || (Object.values(s.sets || {}).some(a => filled(a).length) && s.date < today());
 const cycleOrder = () => [...prog().days].sort((a, b) => ((dayWd(a) ?? 7) + 6) % 7 - ((dayWd(b) ?? 7) + 6) % 7);
-/* la prochaine séance : celle en cours aujourd'hui, sinon celle qui suit la dernière faite dans l'ordre du programme */
+/* la séance à afficher : celle en cours ; sinon celle prévue aujourd'hui (pas encore faite) ;
+   sinon (faite, ou jour de repos) la prochaine dans le calendrier du programme, décalages et échanges compris */
 function nextToDo() {
   const order = cycleOrder(); if (!order.length) return null;
   const ids = new Set(order.map(d => d.id));
@@ -818,11 +819,19 @@ function nextToDo() {
     const pick = todays.find(d => postFor(d.id)) || todays[0];
     if (pick) return pick.id;
   }
-  const c = cycleNext(order); if (!c) return null;
-  /* séance décalée ou échangée juste cette fois : elle passe devant si elle tombe avant (ou le même jour que) celle du cycle */
-  const pend = order.filter(d => !skipFor(d.id) && postFor(d.id)).sort((a, b) => postFor(a.id).to.localeCompare(postFor(b.id).to))[0];
-  if (pend && pend.id !== c && postFor(pend.id).to <= effDate(order.find(d => d.id === c))) return pend.id;
-  return c;
+  const cal = order.filter(d => !skipFor(d.id)).map(d => ({ d, iso: calDate(d) })).filter(o => o.iso)
+    .sort((a, b) => a.iso.localeCompare(b.iso) || (postFor(b.d.id) ? 1 : 0) - (postFor(a.d.id) ? 1 : 0));
+  if (cal.length) return cal[0].d.id;
+  return cycleNext(order);   // séances sans jour fixe : on suit l'ordre du programme
+}
+/* prochaine date d'une séance dans le calendrier : décalage, sinon son prochain jour de la semaine
+   (aujourd'hui seulement si aucune séance n'a encore été faite aujourd'hui) */
+function calDate(d) {
+  const t = today(), pp = postFor(d.id); if (pp) return pp.to;
+  const wd = dayWd(d); if (wd == null) return null;
+  const r = roll(wd);
+  if (r === 0 && sessions.some(s => s.date === t && s.done)) return addDays(t, 7);
+  return addDays(t, r);
 }
 function cycleNext(order) {
   const ids = new Set(order.map(d => d.id));
@@ -1395,7 +1404,7 @@ function viewAccueil() {
   if (!d) return `<section class="home-hero"><p class="home-k">Aucune séance prévue</p><p class="home-big">Crée ton programme</p><button class="home-go" data-tab="programme">Ouvrir le programme</button></section>`;
   const ex = effEx(d, t);
   const min = 8 + Math.round(ex.reduce((u, x) => u + Number(x.sets || 0) * (40 + optimalRest(x)), 0) / 60);
-  const pp = postFor(d.id), base = plannedDate(d), due = pp ? pp.to : base;
+  const pp = postFor(d.id), due = calDate(d) || t;
   const when = pp ? `${pp.swap ? "Échangée" : "Décalée"} · ${whenTxt(pp.to)}` : due === t ? "Séance du jour" : `Prochaine séance · ${whenTxt(due)}`;
   const inProg = sessions.some(s => s.date === t && s.day === d.id && !s.done && validated(s));
   const nx = nextAfter(d, due);
@@ -1413,7 +1422,7 @@ function viewAccueil() {
   <section class="home-head"><p class="sub">${esc(dateTxt)}${left > 0 ? ` · objectif été J-${left}` : ""}</p>
     <h2 class="home-title">${doneToday ? `Bien joué, <em>c'est fait</em>` : `Prêt pour <em>${esc(d.title)}</em>`}</h2></section>
   <section class="home-hero">
-    <div class="home-row"><div><p class="home-k">${doneToday ? "Séance suivante" : esc(when)}</p><p class="home-big">${ex.length} exercice${ex.length > 1 ? "s" : ""} · ~${min} min</p></div>${nBf ? `<span class="home-badge">Basic-Fit</span>` : ""}</div>
+    <div class="home-row"><div><p class="home-k">${doneToday ? `Séance suivante · ${esc(whenTxt(due))}` : esc(when)}</p><p class="home-big">${ex.length} exercice${ex.length > 1 ? "s" : ""} · ~${min} min</p></div>${nBf ? `<span class="home-badge">Basic-Fit</span>` : ""}</div>
     <p class="home-list">${ex.map(x => esc(x.name)).join(" · ") || "Pas encore d'exercice dans cette séance."}</p>
     <button class="home-go" id="home-go">${inProg ? "Reprendre la séance" : due > t && !doneToday ? "Faire maintenant" : "Démarrer la séance"}</button>
   </section>
@@ -2861,7 +2870,7 @@ document.addEventListener("visibilitychange", async () => {
 });
 
 /* ================= mise à jour automatique (version GitHub / écran d'accueil) ================= */
-const APP_VERSION = "2026-12-13.1";
+const APP_VERSION = "2026-12-13.2";
 let updChecking = false;
 async function checkUpdate() {
   if (!/github\.io$/.test(location.hostname) || updChecking) return;
@@ -2881,11 +2890,12 @@ async function checkUpdate() {
 /* ================= nouveautés : annonce montrée une fois après chaque mise à jour ================= */
 /* À CHAQUE MISE À JOUR : changer APP_VERSION et ajouter une entrée EN HAUT de cette liste (même version) */
 const CHANGELOG = [
-  { v: "2026-12-13.1", titre: "Échanger avec la séance du lendemain", items: [
+  { v: "2026-12-13.2", titre: "Échanger avec le lendemain, accueil au bon jour", items: [
     ["⇄", "Un bouton sur l'accueil", "Sous ta séance du jour : « Échanger avec le lendemain ». La séance de demain passe aujourd'hui, et celle d'aujourd'hui passe demain. Si la suivante n'est pas le lendemain, le bouton te propose son jour."],
     ["🧭", "Juste cette fois", "Ton programme ne change pas. L'accueil, la semaine et le bouton « Démarrer la séance » suivent l'échange."],
     ["↺", "Annuler l'échange", "Un bouton « Annuler l'échange » remet les deux séances à leur place."],
-    ["🔁", "Programme et accueil synchronisés", "Si tu changes ou inverses le jour d'une séance dans Programme (pour toutes les semaines), l'accueil affiche tout de suite la séance prévue aujourd'hui."] ] },
+    ["🔁", "Programme et accueil synchronisés", "Si tu changes ou inverses le jour d'une séance dans Programme (pour toutes les semaines), l'accueil affiche tout de suite la séance prévue aujourd'hui."],
+    ["📅", "L'accueil suit le calendrier", "Un jour de séance : l'accueil montre la séance du jour. Une fois finie, ou un jour de repos : il montre la prochaine séance prévue, avec son jour."] ] },
   { v: "2026-12-12.8", titre: "Gérer tes jours d'un simple toucher", items: [
     ["👆", "Toucher un jour de séance", "Dans Programme, touche un jour : « Modifier la séance », « Changer de jour ou échanger » (tu choisis le nouveau jour, les séances s'échangent si besoin) ou « Supprimer la séance »."],
     ["＋", "Toucher un jour de repos", "Tu vois d'abord tes propres séances à copier, puis les autres séances possibles, et l'option « Laisse l'app choisir »."],
